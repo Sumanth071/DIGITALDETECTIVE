@@ -12,6 +12,8 @@ export function SettingsPage() {
   const [health, setHealth] = useState<{
     status: string;
     demo_mode_enabled: boolean;
+    max_upload_size_mb?: number;
+    data_retention_days?: number;
     integrations: Record<string, { configured: boolean; label: string; mode: string }>;
   } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,10 +125,18 @@ export function SettingsPage() {
         <Card className="p-4 border-slate-800">
           <div className="flex items-start gap-3 text-xs text-slate-400">
             <Lock className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
-            <p>
-              All AI and OSINT API keys are stored exclusively in backend environment variables (`.env`)
-              and are never transmitted to or exposed within the browser frontend.
-            </p>
+            <div className="space-y-1">
+              <p>
+                All AI and OSINT API keys are stored exclusively in backend environment variables (`.env`)
+                and are never transmitted to or exposed within the browser frontend.
+              </p>
+              {health && (
+                <p className="font-mono text-[11px] text-slate-300">
+                  Max Upload Size: {health.max_upload_size_mb ?? 15} MB • Retention Window:{" "}
+                  {health.data_retention_days ?? 30} days
+                </p>
+              )}
+            </div>
           </div>
         </Card>
       </div>

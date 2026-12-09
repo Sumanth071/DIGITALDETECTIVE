@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ExternalLink, FileDown, ShieldCheck } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { ConfidenceMeter } from "@/components/ConfidenceMeter";
 import { DemoBanner } from "@/components/DemoBanner";
 import { GeoMapPreview } from "@/components/GeoMapPreview";
 import { ProtectedImage } from "@/components/ProtectedImage";
@@ -103,6 +104,13 @@ export function DetailedReportPage() {
                   {report.final_report.overall_assessment}
                 </p>
               </div>
+
+              <ConfidenceMeter
+                confidenceLevel={report.final_report.confidence_level}
+                evidenceScore={report.final_report.evidence_confidence_score}
+                detectorScore={report.ai_detection_results[0]?.probability_score}
+                detectorLabel={report.ai_detection_results[0]?.detection_label}
+              />
 
               {report.uploaded_media && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">

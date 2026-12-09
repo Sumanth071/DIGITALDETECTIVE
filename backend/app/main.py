@@ -46,6 +46,8 @@ def create_app() -> FastAPI:
             "status": "ok",
             "app": settings.APP_NAME,
             "demo_mode_enabled": settings.DEMO_MODE,
+            "max_upload_size_mb": settings.MAX_UPLOAD_SIZE_MB,
+            "data_retention_days": settings.DATA_RETENTION_DAYS,
             "integrations": settings.integration_status(),
         }
 

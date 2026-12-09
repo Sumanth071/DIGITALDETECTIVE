@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { ConfidenceMeter } from "@/components/ConfidenceMeter";
 import { DemoBanner } from "@/components/DemoBanner";
 import { GeoMapPreview } from "@/components/GeoMapPreview";
 import { ProtectedImage } from "@/components/ProtectedImage";
@@ -104,6 +105,12 @@ export function InvestigationResultsPage() {
                 <p className="text-sm text-slate-200 leading-relaxed">
                   {data.final_report.overall_assessment}
                 </p>
+                <ConfidenceMeter
+                  confidenceLevel={data.final_report.confidence_level}
+                  evidenceScore={data.final_report.evidence_confidence_score}
+                  detectorScore={data.ai_detection_results[0]?.probability_score}
+                  detectorLabel={data.ai_detection_results[0]?.detection_label}
+                />
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/15 p-3.5">
                     <p className="font-semibold text-emerald-300 mb-2">Supporting Evidence</p>

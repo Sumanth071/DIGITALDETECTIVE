@@ -174,8 +174,13 @@ export const api = {
   },
 
   getHealth() {
-    return apiRequest<{ status: string; app: string; demo_mode_enabled: boolean; integrations: Record<string, any> }>(
-      "/api/health"
-    );
+    return apiRequest<{
+      status: string;
+      app: string;
+      demo_mode_enabled: boolean;
+      max_upload_size_mb?: number;
+      data_retention_days?: number;
+      integrations: Record<string, any>;
+    }>("/api/health");
   },
 };
