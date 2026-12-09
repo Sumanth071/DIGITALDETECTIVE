@@ -61,7 +61,7 @@ Launch both backend and frontend automatically with zero manual setup:
   ```bash
   chmod +x start_demo.sh && ./start_demo.sh
   ```
-Once **http://127.0.0.1:5173/** opens, click **Quick Demo** on the Landing Page (or **1-Click Quick Demo Sign-In** on `/login`) to jump straight into the dashboard and test the built-in realistic forensic sample presets.
+Once **http://127.0.0.1:5173/** opens, click **Quick Demo** on the Landing Page (or **1-Click Quick Demo Sign-In** on `/login`) to sign in automatically as `demo@digitaldetective.org` and test the built-in realistic forensic sample presets.
 
 ### 1. Configure Environment Variables
 Copy `.env.example` to `.env` in the repository root and add any available API keys:

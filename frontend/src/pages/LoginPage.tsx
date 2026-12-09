@@ -37,7 +37,7 @@ export function LoginPage() {
   const handleQuickDemo = async () => {
     setError(null);
     setDemoLoading(true);
-    const demoEmail = "demo@digitaldetective.local";
+    const demoEmail = "demo@digitaldetective.org";
     const demoPass = "DemoPass2026!";
     try {
       try {

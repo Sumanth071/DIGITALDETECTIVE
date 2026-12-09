@@ -41,3 +41,22 @@ def test_register_login_and_me(client):
 def test_protected_route_requires_auth(client):
     res = client.get("/api/investigations")
     assert res.status_code == 401
+
+
+def test_quick_demo_account_registration_and_login(client):
+    reg_res = client.post(
+        "/api/auth/register",
+        json={
+            "email": "demo@digitaldetective.org",
+            "full_name": "Demo Investigator",
+            "password": "DemoPass2026!",
+            "organization": "Digital Detective Demo Lab",
+        },
+    )
+    assert reg_res.status_code == 201
+    login_res = client.post(
+        "/api/auth/login",
+        json={"email": "demo@digitaldetective.org", "password": "DemoPass2026!"},
+    )
+    assert login_res.status_code == 200
+    assert login_res.json()["user"]["email"] == "demo@digitaldetective.org"
