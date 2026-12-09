@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -11,6 +12,7 @@ import {
   FileText,
   Globe2,
   Image as ImageIcon,
+  Loader2,
   Lock,
   MapPin,
   SearchCheck,
@@ -20,6 +22,7 @@ import {
 import { BrandLogo } from "@/components/BrandLogo";
 import { Badge, Button, Card, CardContent } from "@/components/ui/primitives";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 
 const SAMPLE_SHOWCASE = [
   {
@@ -49,7 +52,42 @@ const SAMPLE_SHOWCASE = [
 ];
 
 export function LandingPage() {
-  const { user } = useAuth();
+  const { user, login, register } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  const handleQuickDemo = async () => {
+    if (user) {
+      navigate("/dashboard");
+      return;
+    }
+    setDemoLoading(true);
+    const demoEmail = "demo@digitaldetective.local";
+    const demoPass = "DemoPass2026!";
+    try {
+      try {
+        await login(demoEmail, demoPass);
+      } catch {
+        await register({
+          email: demoEmail,
+          full_name: "Demo Investigator",
+          password: demoPass,
+          organization: "Digital Detective Demo Lab",
+        });
+      }
+      toast({
+        type: "success",
+        title: "Quick Demo Session Active",
+        description: "Signed in as Demo Investigator.",
+      });
+      navigate("/dashboard");
+    } catch (err: any) {
+      toast({ type: "error", title: "Demo Launch Failed", description: err.message });
+    } finally {
+      setDemoLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-navy-950 cyber-grid text-slate-100 flex flex-col">
@@ -123,7 +161,7 @@ export function LandingPage() {
               transparent verification console for journalists, researchers, and citizens.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-4">
+            <div className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-3.5">
               <Link to={user ? "/investigate/image" : "/register?next=/investigate/image"}>
                 <Button size="lg" className="px-7">
                   <ImageIcon className="h-5 w-5" />
@@ -136,6 +174,20 @@ export function LandingPage() {
                   Analyze Text
                 </Button>
               </Link>
+              <Button
+                size="lg"
+                variant="secondary"
+                className="px-6 border-cyan-500/35"
+                onClick={handleQuickDemo}
+                disabled={demoLoading}
+              >
+                {demoLoading ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-5 w-5 text-cyan-400" />
+                )}
+                {user ? "Go to Dashboard" : "Quick Demo"}
+              </Button>
             </div>
 
             <div className="mt-8 grid grid-cols-3 gap-4 max-w-lg mx-auto lg:mx-0 pt-4 border-t border-slate-800/80 text-left">

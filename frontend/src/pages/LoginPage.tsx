@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Loader2, Lock, Mail } from "lucide-react";
+import { Loader2, Lock, Mail, Sparkles } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, register } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -16,6 +16,7 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -30,6 +31,35 @@ export function LoginPage() {
       setError(err.message || "Unable to sign in.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleQuickDemo = async () => {
+    setError(null);
+    setDemoLoading(true);
+    const demoEmail = "demo@digitaldetective.local";
+    const demoPass = "DemoPass2026!";
+    try {
+      try {
+        await login(demoEmail, demoPass);
+      } catch {
+        await register({
+          email: demoEmail,
+          full_name: "Demo Investigator",
+          password: demoPass,
+          organization: "Digital Detective Demo Lab",
+        });
+      }
+      toast({
+        type: "success",
+        title: "Quick Demo Session Active",
+        description: "Signed in as Demo Investigator.",
+      });
+      navigate("/dashboard", { replace: true });
+    } catch (err: any) {
+      setError(err.message || "Unable to start demo session.");
+    } finally {
+      setDemoLoading(false);
     }
   };
 
@@ -83,10 +113,36 @@ export function LoginPage() {
               </div>
             </div>
 
-            <Button type="submit" className="w-full" disabled={submitting}>
+            <Button type="submit" className="w-full" disabled={submitting || demoLoading}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign In"}
             </Button>
           </form>
+
+          <div className="relative my-5">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-slate-800" />
+            </div>
+            <div className="relative flex justify-center text-[11px] uppercase">
+              <span className="bg-navy-900 px-2 text-slate-500 font-mono">Or instant presentation mode</span>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={handleQuickDemo}
+            disabled={demoLoading || submitting}
+          >
+            {demoLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                1-Click Quick Demo Sign-In
+              </>
+            )}
+          </Button>
 
           <p className="mt-5 text-center text-xs text-slate-400">
             New to Digital Detective?{" "}

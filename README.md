@@ -51,6 +51,18 @@ Digital Detective is a full-stack OSINT and AI-assisted media verification platf
 
 ## Installation & Local Execution
 
+### 0. Quick Demo Run (1 Command)
+Launch both backend and frontend automatically with zero manual setup:
+- **Windows (PowerShell):**
+  ```powershell
+  .\start_demo.ps1
+  ```
+- **macOS / Linux:**
+  ```bash
+  chmod +x start_demo.sh && ./start_demo.sh
+  ```
+Once **http://127.0.0.1:5173/** opens, click **Quick Demo** on the Landing Page (or **1-Click Quick Demo Sign-In** on `/login`) to jump straight into the dashboard and test the built-in realistic forensic sample presets.
+
 ### 1. Configure Environment Variables
 Copy `.env.example` to `.env` in the repository root and add any available API keys:
 ```bash
