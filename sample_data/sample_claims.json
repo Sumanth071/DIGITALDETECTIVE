@@ -1,0 +1,20 @@
+[
+  {
+    "id": "claim-sample-1",
+    "title": "Sensational Health Claim (Misinformation Test)",
+    "text": "BREAKING: Scientists secretly banned a 100% proven miracle cure discovered last week that eliminates all viral infections in 24 hours. Share before deleted!",
+    "context": "Forwarded social media post"
+  },
+  {
+    "id": "claim-sample-2",
+    "title": "Municipal Transit Expansion Statement",
+    "text": "City transit authorities announced a 14% expansion in electric bus fleet capacity across metro corridors in 2025, citing municipal budget records and regional air-quality benchmarks.",
+    "context": "Local news press release"
+  },
+  {
+    "id": "claim-sample-3",
+    "title": "Out-of-Context Disaster Image Caption",
+    "context": "Breaking flood in 2026 impacting downtown harbor district",
+    "notes": "Pair with sample_camera_exif.jpg to observe how context mismatch triggers Contextually Misleading rather than Likely AI-Generated."
+  }
+]
