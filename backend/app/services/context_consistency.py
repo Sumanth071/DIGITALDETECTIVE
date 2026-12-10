@@ -30,7 +30,9 @@ COUNTRY_ALIASES = {
     "england": "united kingdom",
     "czechia": "czechia",
     "czech republic": "czechia",
+    "česko": "czechia",
     "prague": "czechia",
+    "praha": "czechia",
     "india": "india",
     "delhi": "india",
     "mumbai": "india",
@@ -203,13 +205,21 @@ class ContextConsistencyService:
         # 2. Geographic Consistency Check
         claimed_countries = _extract_claimed_countries(context_text)
         detected_country = (geo_result or {}).get("possible_country")
+        detected_blob = " ".join(
+            str(x)
+            for x in [
+                detected_country,
+                (geo_result or {}).get("possible_region"),
+                (geo_result or {}).get("possible_city"),
+            ]
+            if x
+        ).lower()
         if claimed_countries and detected_country and "insufficient" not in detected_country.lower():
-            det_lower = detected_country.lower()
-            matched_geo = any(c in det_lower or det_lower in c for c in claimed_countries)
+            matched_geo = any(c in detected_blob or detected_country.lower() in c for c in claimed_countries)
             if matched_geo:
                 geographic_match = "consistent"
                 supporting_checks.append(
-                    f"Location matches: the caption mentions {detected_country}, which agrees with the detected location evidence."
+                    f"Location matches: the caption agrees with the detected location ({detected_country})."
                 )
             else:
                 geographic_match = "mismatch"

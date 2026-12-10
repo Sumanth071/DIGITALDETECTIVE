@@ -224,11 +224,11 @@ class GeoLocationService:
             if settings.ENABLE_NOMINATIM_GEOCODING:
                 async with httpx.AsyncClient(
                     timeout=4.0,
-                    headers={"User-Agent": "GeoTraceAI-OSINT/2.0"},
+                    headers={"User-Agent": "GeoTraceAI-OSINT/2.0", "Accept-Language": "en"},
                 ) as client:
                     r = await client.get(
                         "https://nominatim.openstreetmap.org/reverse",
-                        params={"lat": lat, "lon": lon, "format": "jsonv2"},
+                        params={"lat": lat, "lon": lon, "format": "jsonv2", "accept-language": "en"},
                     )
                     r.raise_for_status()
                     data = r.json()
