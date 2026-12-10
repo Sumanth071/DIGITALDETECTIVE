@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    One-command Quick Demo Launcher for Digital Detective (Windows PowerShell).
+    One-command Quick Demo Launcher for GeoTraceAI (Windows PowerShell).
 .DESCRIPTION
     Prepares backend venv & database migrations if needed, installs frontend deps if needed,
     launches FastAPI (port 8000) and Vite (port 5173), and opens the app in your browser.
@@ -9,7 +9,7 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 
-Write-Host "=== Digital Detective - Quick Demo Launcher ===" -ForegroundColor Cyan
+Write-Host "=== GeoTraceAI: An Intelligent AI System Using OSINT Tools for Image Geolocation and Deepfake Detection ===" -ForegroundColor Magenta
 
 # 1. Copy .env.example -> .env if missing
 if (-not (Test-Path ".env") -and (Test-Path ".env.example")) {

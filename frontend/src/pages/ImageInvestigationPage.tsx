@@ -15,35 +15,35 @@ const REALISTIC_SAMPLES = [
   {
     id: "street-exif",
     label: "European Street Landmark",
-    tag: "Real EXIF + GPS",
+    tag: "Real Camera GPS",
     badgeVariant: "success" as const,
     url: "/samples/sample_landmark_street.jpg",
     filename: "sample_landmark_street.jpg",
     title: "Historic Square Street Verification",
     context: "Afternoon tram and street signage photographed in Central Europe.",
-    description: "Includes embedded Canon EOS R6 EXIF & Prague GPS coordinates for real map plotting.",
+    description: "Includes Canon EOS R6 camera tags & Prague GPS coordinates for map plotting.",
   },
   {
     id: "harbor-mismatch",
     label: "Harbor Storm Surge",
-    tag: "Context Mismatch Test",
+    tag: "Out-of-Context Test",
     badgeVariant: "warning" as const,
     url: "/samples/sample_harbor_storm.jpg",
     filename: "sample_harbor_storm.jpg",
     title: "Harbor Storm Repost Check",
     context: "Breaking flood in 2026 impacting downtown harbor district",
-    description: "Stripped EXIF photojournalism image paired with a breaking 2026 flood claim.",
+    description: "Archived 2019 coastal photo paired with a breaking 2026 flood caption.",
   },
   {
     id: "ai-city",
     label: "Neon Metropolis Canal",
-    tag: "AI Metadata Chunk",
+    tag: "AI Metadata Signature",
     badgeVariant: "danger" as const,
     url: "/samples/sample_ai_city.png",
     filename: "sample_ai_city.png",
     title: "Synthetic Cityscape Inspection",
     context: "Claimed to be an unedited real-world night photograph.",
-    description: "Contains embedded Stable Diffusion XL generation parameters in PNG text chunks.",
+    description: "Contains embedded Stable Diffusion XL creation tags inside the PNG file.",
   },
 ];
 
@@ -83,7 +83,7 @@ export function ImageInvestigationPage() {
     if (customTitle) {
       setTitle(customTitle);
     } else if (!title) {
-      setTitle(`Image Analysis: ${candidate.name}`);
+      setTitle(`Image Verification: ${candidate.name}`);
     }
   };
 
@@ -147,8 +147,8 @@ export function ImageInvestigationPage() {
       const res = await api.analyzeImage(formData);
       toast({
         type: "success",
-        title: "Pipeline Initiated",
-        description: "Running metadata, reverse search, geolocation, and AI forensics.",
+        title: "Verification Started",
+        description: "Checking file tags, pixels, location, and caption consistency.",
       });
       navigate(`/investigations/${res.investigation_id}/progress`);
     } catch (err: any) {
@@ -161,23 +161,19 @@ export function ImageInvestigationPage() {
 
   return (
     <DashboardLayout
-      title="Image Verification Pipeline"
-      subtitle="Upload JPG, JPEG, PNG, or WEBP media — or test immediately with realistic forensic sample photographs"
+      title="Image Verification"
+      subtitle="Upload a photo (JPG, PNG, WEBP) or try a built-in sample to check authenticity, location, and caption accuracy"
     >
-      {/* Realistic Sample Evidence Presets */}
-      <Card className="mb-6 border-cyan-500/20">
+      {/* Sample Presets */}
+      <Card className="mb-6">
         <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="h-4 w-4 text-cyan-400" />
-                Realistic Sample Evidence Presets
-              </CardTitle>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Click any sample photograph below to load realistic media with embedded forensic signatures into the pipeline.
-              </p>
-            </div>
-          </div>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Sparkles className="h-4 w-4 text-violet-600" />
+            Try Realistic Sample Images
+          </CardTitle>
+          <p className="text-xs text-slate-500">
+            Click any card below to load a ready-made test image and see how GeoTraceAI explains the results.
+          </p>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -188,36 +184,35 @@ export function ImageInvestigationPage() {
                   key={sample.id}
                   type="button"
                   onClick={() => loadPresetSample(sample)}
-                  className={`group text-left rounded-xl border overflow-hidden transition-all bg-navy-950/75 ${
+                  className={`group text-left rounded-2xl border overflow-hidden transition-all bg-white ${
                     isSelected
-                      ? "border-cyan-400 ring-2 ring-cyan-400/25"
-                      : "border-slate-800 hover:border-cyan-500/45"
+                      ? "border-violet-500 ring-2 ring-violet-200 shadow-md"
+                      : "border-violet-100 hover:border-violet-300 hover:shadow-sm"
                   }`}
                 >
-                  <div className="relative h-36 w-full overflow-hidden bg-navy-900">
+                  <div className="relative h-36 w-full overflow-hidden bg-violet-50">
                     <img
                       src={sample.url}
                       alt={sample.label}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-navy-950 via-transparent to-transparent" />
                     <div className="absolute top-2.5 left-2.5">
                       <Badge variant={sample.badgeVariant}>{sample.tag}</Badge>
                     </div>
                     {isSelected && (
-                      <div className="absolute top-2.5 right-2.5 rounded-full bg-cyan-500 p-1 text-navy-950 shadow-lg">
+                      <div className="absolute top-2.5 right-2.5 rounded-full bg-violet-600 p-1 text-white shadow">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       </div>
                     )}
                   </div>
                   <div className="p-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-white">{sample.label}</p>
+                      <p className="text-sm font-bold text-[#1E1B4B]">{sample.label}</p>
                       {loadingSample === sample.id && (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-400" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-600" />
                       )}
                     </div>
-                    <p className="text-xs text-slate-400 mt-1 line-clamp-2">{sample.description}</p>
+                    <p className="text-xs text-slate-600 mt-1 line-clamp-2">{sample.description}</p>
                   </div>
                 </button>
               );
@@ -227,14 +222,13 @@ export function ImageInvestigationPage() {
       </Card>
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Upload Zone */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>1. Upload Media Evidence</CardTitle>
+            <CardTitle>1. Upload Photo &amp; Optional Caption</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {error && (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 font-medium">
                 {error}
               </div>
             )}
@@ -250,15 +244,15 @@ export function ImageInvestigationPage() {
                 onClick={() => fileInputRef.current?.click()}
                 className={`cursor-pointer rounded-2xl border-2 border-dashed p-10 text-center transition-all ${
                   dragActive
-                    ? "border-cyan-400 bg-cyan-500/10"
-                    : "border-slate-700 bg-navy-950/60 hover:border-cyan-500/50"
+                    ? "border-violet-500 bg-violet-50"
+                    : "border-violet-200 bg-violet-50/40 hover:border-violet-400 hover:bg-violet-50/70"
                 }`}
               >
-                <ImagePlus className="h-12 w-12 text-cyan-400 mx-auto mb-3" />
-                <p className="text-sm font-semibold text-white">
-                  Drag and drop an image here, or click to browse
+                <ImagePlus className="h-12 w-12 text-violet-600 mx-auto mb-3" />
+                <p className="text-sm font-bold text-[#1E1B4B]">
+                  Drag and drop a photo here, or click to browse
                 </p>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-500 mt-1">
                   Supported formats: JPG, JPEG, PNG, WEBP • Maximum size: 15 MB
                 </p>
                 <input
@@ -273,11 +267,11 @@ export function ImageInvestigationPage() {
                 />
               </div>
             ) : (
-              <div className="rounded-2xl border border-cyan-500/30 bg-navy-950/75 p-4">
+              <div className="rounded-2xl border border-violet-200 bg-violet-50/40 p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-white truncate">{file.name}</p>
-                    <p className="text-xs text-slate-400 font-mono">
+                    <p className="text-sm font-semibold text-[#1E1B4B] truncate">{file.name}</p>
+                    <p className="text-xs text-slate-500 font-mono">
                       {formatBytes(file.size)} • {file.type || "image"}
                     </p>
                   </div>
@@ -289,7 +283,7 @@ export function ImageInvestigationPage() {
                   <img
                     src={previewUrl}
                     alt="Uploaded preview"
-                    className="max-h-80 w-full rounded-xl object-contain bg-black/50 border border-slate-800"
+                    className="max-h-72 w-full rounded-xl object-contain bg-white border border-violet-100"
                   />
                 )}
               </div>
@@ -297,103 +291,101 @@ export function ImageInvestigationPage() {
 
             <div className="space-y-4 pt-2">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Investigation Title</label>
+                <label className="text-xs font-semibold text-slate-700">Case Title</label>
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Viral Flood Photograph Verification"
+                  placeholder="e.g., Street Photograph Check"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">
-                  Optional Source URL (where the image was found)
+                <label className="text-xs font-semibold text-slate-700">
+                  Link Where You Found This Image (Optional)
                 </label>
                 <Input
                   type="url"
                   value={sourceUrl}
                   onChange={(e) => setSourceUrl(e.target.value)}
-                  placeholder="https://example.com/post/12345"
+                  placeholder="https://example.com/news-story"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">
-                  Optional Claim / Caption Context
+                <label className="text-xs font-semibold text-slate-700">
+                  Caption or Story Shared With This Image (Optional)
                 </label>
                 <Textarea
                   value={context}
                   onChange={(e) => setContext(e.target.value)}
-                  placeholder="Paste the caption or claim accompanying this image (used to detect context mismatches)..."
+                  placeholder="Paste the post caption or claim (helps detect out-of-context or mismatched dates/locations)..."
                 />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Pipeline Info & Launch */}
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>2. Pipeline Execution</CardTitle>
+              <CardTitle>2. What GeoTraceAI Will Check</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <ol className="space-y-2.5 text-xs text-slate-300">
-                <li className="flex gap-2">
-                  <span className="font-mono text-cyan-400">01</span>
-                  <span>EXIF, PNG chunk &amp; Error Level Analysis (ELA)</span>
+              <ol className="space-y-2.5 text-xs text-slate-600">
+                <li className="flex gap-2.5">
+                  <span className="font-mono font-bold text-violet-600">01</span>
+                  <span>Camera details, hidden AI tags &amp; compression check (ELA)</span>
                 </li>
-                <li className="flex gap-2">
-                  <span className="font-mono text-cyan-400">02</span>
-                  <span>Reverse Image Search &amp; Context Mismatch Check</span>
+                <li className="flex gap-2.5">
+                  <span className="font-mono font-bold text-violet-600">02</span>
+                  <span>Reverse search, perceptual hash &amp; source webpage check</span>
                 </li>
-                <li className="flex gap-2">
-                  <span className="font-mono text-cyan-400">03</span>
-                  <span>Visual Geolocation Clue Estimation</span>
+                <li className="flex gap-2.5">
+                  <span className="font-mono font-bold text-violet-600">03</span>
+                  <span>Location clues &amp; GPS map verification</span>
                 </li>
-                <li className="flex gap-2">
-                  <span className="font-mono text-cyan-400">04</span>
-                  <span>AI-Generated Image Forensic Analysis</span>
+                <li className="flex gap-2.5">
+                  <span className="font-mono font-bold text-violet-600">04</span>
+                  <span>Pixel-level AI generation &amp; manipulation scan</span>
                 </li>
-                <li className="flex gap-2">
-                  <span className="font-mono text-cyan-400">05</span>
-                  <span>LLM Evidence Synthesis &amp; Verdict Report</span>
+                <li className="flex gap-2.5">
+                  <span className="font-mono font-bold text-violet-600">05</span>
+                  <span>Caption consistency &amp; plain-English final report</span>
                 </li>
               </ol>
 
-              <label className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-navy-900/70 p-3 cursor-pointer">
+              <label className="flex items-start gap-2.5 rounded-xl border border-violet-100 bg-violet-50/50 p-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={useDemoFallback}
                   onChange={(e) => setUseDemoFallback(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-600 bg-navy-950 text-cyan-500"
+                  className="mt-0.5 rounded border-violet-300 text-violet-600 focus:ring-violet-500"
                 />
-                <span className="text-xs text-slate-300">
-                  <strong className="text-white block">Allow DEMO DATA fallback</strong>
-                  When external AI/OSINT API keys are unconfigured, use clearly labeled simulated adapters instead of marking modules unavailable.
+                <span className="text-xs text-slate-600">
+                  <strong className="text-[#1E1B4B] block">Allow external demo fallback</strong>
+                  Only used if paid web reverse-search keys are unconfigured. All local pixel and metadata checks run live.
                 </span>
               </label>
 
               <Button type="submit" size="lg" className="w-full" disabled={submitting || !file}>
                 {submitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Uploading...
+                    <Loader2 className="h-4 w-4 animate-spin" /> Starting...
                   </>
                 ) : (
                   <>
-                    <Upload className="h-4 w-4" /> Start Verification
+                    <Upload className="h-4 w-4" /> Analyze Image
                   </>
                 )}
               </Button>
             </CardContent>
           </Card>
 
-          <Card className="p-4 border-cyan-500/20">
-            <div className="flex items-start gap-2.5 text-xs text-slate-400">
-              <ShieldCheck className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
+          <Card className="p-4 bg-teal-50/50 border-teal-200/70">
+            <div className="flex items-start gap-2.5 text-xs text-teal-900">
+              <ShieldCheck className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" />
               <p>
-                Uploaded images are validated strictly as image headers, stored privately under UUID keys,
-                and never executed or published.
+                Your uploaded image stays private inside your account and is never published or shared externally unless a configured search API requires it.
               </p>
             </div>
           </Card>

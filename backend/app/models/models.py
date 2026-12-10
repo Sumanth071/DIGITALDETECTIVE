@@ -51,7 +51,7 @@ class Investigation(Base, TimestampMixin):
     id = Column(GUID(), primary_key=True, default=uuid.uuid4)
     user_id = Column(GUID(), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     title = Column(String(255), nullable=False)
-    content_type = Column(String(20), nullable=False, index=True)  # "image" | "text"
+    content_type = Column(String(20), nullable=False, index=True)  # "image" | "video" | "audio" | "text"
     status = Column(String(30), default="pending", nullable=False, index=True)
     current_stage = Column(String(80), default="queued", nullable=False)
     progress_percent = Column(Integer, default=0, nullable=False)
@@ -104,6 +104,18 @@ class Investigation(Base, TimestampMixin):
     evidence_sources = relationship(
         "EvidenceSource",
         back_populates="investigation",
+        cascade="all, delete-orphan",
+    )
+    media_forensics = relationship(
+        "MediaForensicsResult",
+        back_populates="investigation",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+    context_consistency = relationship(
+        "ContextConsistencyResult",
+        back_populates="investigation",
+        uselist=False,
         cascade="all, delete-orphan",
     )
     final_report = relationship(
@@ -228,7 +240,7 @@ class AIDetectionResult(Base, TimestampMixin):
         nullable=False,
         index=True,
     )
-    target_type = Column(String(20), nullable=False)  # image | text
+    target_type = Column(String(20), nullable=False)  # image | video | audio | text
     provider = Column(String(100), nullable=False)
     model_name = Column(String(120), nullable=False)
     status = Column(String(40), nullable=False)
@@ -332,7 +344,66 @@ class FinalReport(Base, TimestampMixin):
     missing_evidence = Column(JSON, default=list, nullable=False)
     recommended_next_steps = Column(JSON, default=list, nullable=False)
     limitations = Column(JSON, default=list, nullable=False)
+    plain_english_summary = Column(JSON, default=dict, nullable=True)
     synthesis_provider = Column(String(100), nullable=False)
     is_demo = Column(Boolean, default=False, nullable=False)
 
     investigation = relationship("Investigation", back_populates="final_report")
+
+
+class MediaForensicsResult(Base, TimestampMixin):
+    __tablename__ = "media_forensics_results"
+
+    id = Column(GUID(), primary_key=True, default=uuid.uuid4)
+    investigation_id = Column(
+        GUID(),
+        ForeignKey("investigations.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    media_kind = Column(String(20), nullable=False)  # video | audio
+    container_format = Column(String(40), nullable=False)
+    duration_seconds = Column(Float, nullable=True)
+    codec = Column(String(120), nullable=True)
+    sample_rate = Column(Integer, nullable=True)
+    channels = Column(Integer, nullable=True)
+    bitrate_kbps = Column(Float, nullable=True)
+    frame_rate = Column(Float, nullable=True)
+    width = Column(Integer, nullable=True)
+    height = Column(Integer, nullable=True)
+    encoder_software = Column(String(200), nullable=True)
+    creation_time = Column(String(100), nullable=True)
+    gps_latitude = Column(Float, nullable=True)
+    gps_longitude = Column(Float, nullable=True)
+    acoustic_metrics = Column(JSON, default=dict, nullable=False)
+    visual_temporal_metrics = Column(JSON, default=dict, nullable=False)
+    transcript = Column(Text, nullable=True)
+    anomalies = Column(JSON, default=list, nullable=False)
+    raw_metadata = Column(JSON, default=dict, nullable=False)
+    forensic_summary = Column(Text, nullable=True)
+    is_demo = Column(Boolean, default=False, nullable=False)
+
+    investigation = relationship("Investigation", back_populates="media_forensics")
+
+
+class ContextConsistencyResult(Base, TimestampMixin):
+    __tablename__ = "context_consistency_results"
+
+    id = Column(GUID(), primary_key=True, default=uuid.uuid4)
+    investigation_id = Column(
+        GUID(),
+        ForeignKey("investigations.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    overall_status = Column(String(40), nullable=False)  # consistent | mismatch_detected | inconclusive | not_applicable
+    consistency_score = Column(Float, nullable=True)
+    temporal_match = Column(String(40), nullable=False, default="unknown")
+    geographic_match = Column(String(40), nullable=False, default="unknown")
+    scene_match = Column(String(40), nullable=False, default="unknown")
+    source_url_verified = Column(Boolean, default=False, nullable=False)
+    mismatch_reasons = Column(JSON, default=list, nullable=False)
+    supporting_checks = Column(JSON, default=list, nullable=False)
+    plain_english_explanation = Column(Text, nullable=True)
+
+    investigation = relationship("Investigation", back_populates="context_consistency")

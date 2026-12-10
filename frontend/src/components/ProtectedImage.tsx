@@ -40,15 +40,15 @@ export function ProtectedImage({
   if (error || !blobUrl) {
     return (
       <div
-        className={`flex items-center justify-center rounded-xl border border-slate-800 bg-navy-950/70 text-slate-500 min-h-[180px] ${className}`}
+        className={`flex items-center justify-center rounded-xl border border-violet-200 bg-violet-50/60 text-violet-500 min-h-[180px] ${className}`}
       >
         <div className="flex flex-col items-center gap-2 p-4">
           <ImageIcon className="h-7 w-7" />
-          <span className="text-xs">{error ? "Preview unavailable" : "Loading secure preview..."}</span>
+          <span className="text-xs font-medium">{error ? "Preview unavailable" : "Loading secure preview..."}</span>
         </div>
       </div>
     );
   }
 
-  return <img src={blobUrl} alt={alt} className={`rounded-xl object-contain bg-navy-950 ${className}`} />;
+  return <img src={blobUrl} alt={alt} className={`rounded-xl object-contain bg-violet-50/40 border border-violet-100 ${className}`} />;
 }

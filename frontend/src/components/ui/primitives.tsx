@@ -3,24 +3,24 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         default:
-          "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg shadow-blue-500/20 hover:from-blue-500 hover:to-cyan-400",
+          "bg-gradient-to-r from-violet-600 to-teal-600 text-white shadow-sm shadow-violet-500/20 hover:from-violet-700 hover:to-teal-700 hover:shadow-md",
         secondary:
-          "bg-navy-800 text-slate-100 border border-slate-700/70 hover:bg-navy-700 hover:border-cyan-500/40",
+          "bg-violet-50 text-violet-900 border border-violet-200/80 hover:bg-violet-100 hover:border-violet-300",
         outline:
-          "border border-cyan-500/40 bg-transparent text-cyan-300 hover:bg-cyan-500/10",
-        ghost: "text-slate-300 hover:bg-slate-800/60 hover:text-white",
+          "border border-violet-300 bg-white text-violet-800 hover:bg-violet-50/70 hover:border-violet-400",
+        ghost: "text-slate-600 hover:bg-violet-50 hover:text-violet-900",
         destructive:
-          "bg-rose-600/90 text-white hover:bg-rose-500 border border-rose-500/40",
+          "bg-rose-600 text-white hover:bg-rose-700 shadow-sm",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-8 px-3 text-xs",
-        lg: "h-11 px-6 text-base",
+        sm: "h-8 px-3 text-xs rounded-lg",
+        lg: "h-11 px-6 text-sm",
         icon: "h-9 w-9",
       },
     },
@@ -45,7 +45,7 @@ Button.displayName = "Button";
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("glass-panel rounded-xl shadow-xl shadow-black/25", className)}
+      className={cn("surface-card rounded-2xl", className)}
       {...props}
     />
   );
@@ -57,12 +57,12 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3 className={cn("text-base font-semibold tracking-tight text-slate-100", className)} {...props} />
+    <h3 className={cn("text-base font-display font-bold tracking-tight text-[#1E1B4B]", className)} {...props} />
   );
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-xs text-slate-400", className)} {...props} />;
+  return <p className={cn("text-xs text-slate-500", className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -74,15 +74,17 @@ export function Badge({
   variant = "default",
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & {
-  variant?: "default" | "cyan" | "success" | "warning" | "danger" | "demo";
+  variant?: "default" | "purple" | "teal" | "cyan" | "success" | "warning" | "danger" | "demo";
 }) {
   const styles: Record<string, string> = {
-    default: "bg-slate-800 text-slate-200 border-slate-700",
-    cyan: "bg-cyan-500/15 text-cyan-300 border-cyan-500/35",
-    success: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35",
-    warning: "bg-amber-500/15 text-amber-300 border-amber-500/35",
-    danger: "bg-rose-500/15 text-rose-300 border-rose-500/35",
-    demo: "bg-amber-500/20 text-amber-200 border-amber-400/50 font-mono uppercase tracking-wider",
+    default: "bg-slate-100 text-slate-700 border-slate-200",
+    purple: "bg-violet-50 text-violet-800 border-violet-200",
+    teal: "bg-teal-50 text-teal-800 border-teal-200",
+    cyan: "bg-teal-50 text-teal-800 border-teal-200",
+    success: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    warning: "bg-amber-50 text-amber-800 border-amber-200",
+    danger: "bg-rose-50 text-rose-800 border-rose-200",
+    demo: "bg-amber-50 text-amber-800 border-amber-300 font-mono uppercase tracking-wider",
   };
   return (
     <span
@@ -101,7 +103,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        "flex h-10 w-full rounded-lg border border-slate-700/80 bg-navy-950/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400/50 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full rounded-xl border border-violet-200 bg-white px-3.5 py-2 text-sm text-[#1E1B4B] placeholder:text-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -117,7 +119,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      "flex min-h-[110px] w-full rounded-lg border border-slate-700/80 bg-navy-950/70 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400/50 disabled:cursor-not-allowed disabled:opacity-50",
+      "flex min-h-[110px] w-full rounded-xl border border-violet-200 bg-white px-3.5 py-2.5 text-sm text-[#1E1B4B] placeholder:text-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     {...props}
@@ -126,15 +128,15 @@ export const Textarea = React.forwardRef<
 Textarea.displayName = "Textarea";
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-slate-800/70", className)} />;
+  return <div className={cn("animate-pulse rounded-xl bg-violet-100/70", className)} />;
 }
 
 export function Progress({ value = 0, className }: { value: number; className?: string }) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
-    <div className={cn("h-2.5 w-full overflow-hidden rounded-full bg-slate-800/90 border border-slate-700/60", className)}>
+    <div className={cn("h-2.5 w-full overflow-hidden rounded-full bg-violet-100 border border-violet-200/70", className)}>
       <div
-        className="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-teal-400 transition-all duration-500"
+        className="h-full rounded-full bg-gradient-to-r from-violet-600 via-purple-500 to-teal-500 transition-all duration-500"
         style={{ width: `${clamped}%` }}
       />
     </div>

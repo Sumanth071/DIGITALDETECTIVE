@@ -36,7 +36,7 @@ export function TextInvestigationPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim() && !articleUrl.trim()) {
-      setError("Please paste text or provide an article URL to investigate.");
+      setError("Please paste text or provide an article URL to check.");
       return;
     }
     setError(null);
@@ -51,12 +51,12 @@ export function TextInvestigationPage() {
       });
       toast({
         type: "success",
-        title: "Text Analysis Started",
-        description: "Extracting claims, discovering sources, and evaluating AI patterns.",
+        title: "Text Verification Started",
+        description: "Extracting claims, checking sources, and analyzing writing style.",
       });
       navigate(`/investigations/${res.investigation_id}/progress`);
     } catch (err: any) {
-      setError(err.message || "Failed to start text analysis.");
+      setError(err.message || "Failed to start text verification.");
     } finally {
       setSubmitting(false);
     }
@@ -65,12 +65,12 @@ export function TextInvestigationPage() {
   return (
     <DashboardLayout
       title="Text & Claim Verification"
-      subtitle="Analyze social media posts, news statements, or article URLs for factual claims, contradictions, and AI-text patterns"
+      subtitle="Paste a social media post, news statement, or article link to extract claims, check sources, and evaluate AI writing patterns"
     >
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-            <CardTitle>Submit Text or Article URL</CardTitle>
+            <CardTitle>Submit Text or Article Link</CardTitle>
             <div className="flex flex-wrap gap-2">
               {SAMPLE_CLAIMS.map((sample) => (
                 <Button
@@ -83,62 +83,62 @@ export function TextInvestigationPage() {
                     setText(sample.text);
                   }}
                 >
-                  Load: {sample.label}
+                  Try: {sample.label}
                 </Button>
               ))}
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
             {error && (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 font-medium">
                 {error}
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Investigation Title (Optional)</label>
+              <label className="text-xs font-semibold text-slate-700">Case Title (Optional)</label>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Claim Check: Municipal Budget Announcement"
+                placeholder="e.g., Fact Check: Municipal Budget Statement"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Article URL (Optional)</label>
+              <label className="text-xs font-semibold text-slate-700">Article URL (Optional)</label>
               <div className="relative">
-                <Globe className="h-4 w-4 text-slate-500 absolute left-3 top-3" />
+                <Globe className="h-4 w-4 text-violet-400 absolute left-3.5 top-3" />
                 <Input
                   type="url"
                   value={articleUrl}
                   onChange={(e) => setArticleUrl(e.target.value)}
                   placeholder="https://example.org/news-article"
-                  className="pl-9"
+                  className="pl-10"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">
-                Text / Social Media Claim / News Statement
+              <label className="text-xs font-semibold text-slate-700">
+                Text / Social Media Post / News Claim
               </label>
               <Textarea
                 rows={7}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Paste the claim, article excerpt, or social media post here..."
+                placeholder="Paste the claim, article excerpt, or message here..."
               />
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-500">
                 {text.trim() ? `${text.trim().split(/\s+/).length} words` : "0 words"}
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Additional Context (Optional)</label>
+              <label className="text-xs font-semibold text-slate-700">Additional Context (Optional)</label>
               <Input
                 value={context}
                 onChange={(e) => setContext(e.target.value)}
-                placeholder="Where did you encounter this text or who shared it?"
+                placeholder="Where did you see this post or who shared it?"
               />
             </div>
           </CardContent>
@@ -147,44 +147,44 @@ export function TextInvestigationPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Verification Modules</CardTitle>
+              <CardTitle>Verification Steps</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <ul className="space-y-2.5 text-xs text-slate-300">
+              <ul className="space-y-2.5 text-xs text-slate-600">
                 <li className="flex items-start gap-2">
-                  <Sparkles className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
-                  <span>Probabilistic AI-Text Detection (never treated as definitive authorship proof)</span>
+                  <Sparkles className="h-4 w-4 text-violet-600 shrink-0 mt-0.5" />
+                  <span>Quantitative writing-style &amp; AI-text pattern check</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <FileText className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />
-                  <span>Atomic Verifiable Claim Extraction</span>
+                  <FileText className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" />
+                  <span>Break text into specific factual claims</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Globe className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />
-                  <span>OSINT Web Source Discovery &amp; Contradiction Check</span>
+                  <Globe className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>Public OSINT &amp; web reference lookup</span>
                 </li>
               </ul>
 
-              <label className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-navy-900/70 p-3 cursor-pointer">
+              <label className="flex items-start gap-2.5 rounded-xl border border-violet-100 bg-violet-50/50 p-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={useDemoFallback}
                   onChange={(e) => setUseDemoFallback(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-600 bg-navy-950 text-cyan-500"
+                  className="mt-0.5 rounded border-violet-300 text-violet-600"
                 />
-                <span className="text-xs text-slate-300">
-                  <strong className="text-white block">Allow DEMO DATA fallback</strong>
-                  Simulate external search/AI detectors with explicit DEMO DATA badges if API keys are missing.
+                <span className="text-xs text-slate-600">
+                  <strong className="text-[#1E1B4B] block">Allow fallback if search keys are off</strong>
+                  Uses local stylometry and public Wikipedia OSINT checks when paid search keys are absent.
                 </span>
               </label>
 
               <Button type="submit" size="lg" className="w-full" disabled={submitting}>
                 {submitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Submitting...
+                    <Loader2 className="h-4 w-4 animate-spin" /> Checking...
                   </>
                 ) : (
-                  "Run Text Investigation"
+                  "Analyze Text"
                 )}
               </Button>
             </CardContent>

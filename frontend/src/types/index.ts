@@ -1,3 +1,5 @@
+export type ContentType = "image" | "video" | "audio" | "text";
+
 export interface User {
   id: string;
   email: string;
@@ -83,7 +85,7 @@ export interface GeolocationResult {
 
 export interface AIDetectionResult {
   id: string;
-  target_type: "image" | "text";
+  target_type: ContentType;
   provider: string;
   model_name: string;
   status: string;
@@ -94,6 +96,42 @@ export interface AIDetectionResult {
   signals: string[];
   explanation?: string | null;
   limitations?: string | null;
+}
+
+export interface MediaForensicsResult {
+  media_kind: "video" | "audio";
+  container_format: string;
+  duration_seconds?: number | null;
+  codec?: string | null;
+  sample_rate?: number | null;
+  channels?: number | null;
+  bitrate_kbps?: number | null;
+  frame_rate?: number | null;
+  width?: number | null;
+  height?: number | null;
+  encoder_software?: string | null;
+  creation_time?: string | null;
+  gps_latitude?: number | null;
+  gps_longitude?: number | null;
+  acoustic_metrics: Record<string, number | null>;
+  visual_temporal_metrics: Record<string, number | null>;
+  transcript?: string | null;
+  anomalies: string[];
+  raw_metadata: Record<string, unknown>;
+  forensic_summary?: string | null;
+  is_demo: boolean;
+}
+
+export interface ContextConsistencyResult {
+  overall_status: string;
+  consistency_score?: number | null;
+  temporal_match: string;
+  geographic_match: string;
+  scene_match: string;
+  source_url_verified: boolean;
+  mismatch_reasons: string[];
+  supporting_checks: string[];
+  plain_english_explanation?: string | null;
 }
 
 export interface TextAnalysisResult {
@@ -133,6 +171,16 @@ export interface EvidenceSource {
   is_demo: boolean;
 }
 
+export interface PlainEnglishSummary {
+  headline?: string;
+  authenticity_answer?: string;
+  location_answer?: string;
+  evidence_found_summary?: string[];
+  reasoning_explanation?: string;
+  confidence_explanation?: string;
+  user_takeaway?: string;
+}
+
 export interface FinalReport {
   id: string;
   investigation_id: string;
@@ -145,6 +193,7 @@ export interface FinalReport {
   missing_evidence: string[];
   recommended_next_steps: string[];
   limitations: string[];
+  plain_english_summary?: PlainEnglishSummary | null;
   synthesis_provider: string;
   is_demo: boolean;
   created_at: string;
@@ -153,7 +202,7 @@ export interface FinalReport {
 export interface InvestigationSummary {
   id: string;
   title: string;
-  content_type: "image" | "text";
+  content_type: ContentType;
   status: string;
   current_stage: string;
   progress_percent: number;
@@ -167,7 +216,7 @@ export interface InvestigationSummary {
 export interface InvestigationDetail {
   id: string;
   title: string;
-  content_type: "image" | "text";
+  content_type: ContentType;
   status: string;
   current_stage: string;
   progress_percent: number;
@@ -186,6 +235,8 @@ export interface InvestigationDetail {
   text_analysis_result?: TextAnalysisResult | null;
   extracted_claims: ExtractedClaim[];
   evidence_sources: EvidenceSource[];
+  media_forensics?: MediaForensicsResult | null;
+  context_consistency?: ContextConsistencyResult | null;
   final_report?: FinalReport | null;
 }
 
@@ -193,7 +244,7 @@ export interface UnifiedReport {
   report_id: string;
   investigation_id: string;
   title: string;
-  content_type: "image" | "text";
+  content_type: ContentType;
   status: string;
   analysis_timestamp: string;
   source_url?: string | null;
@@ -207,22 +258,36 @@ export interface UnifiedReport {
   text_analysis_result?: TextAnalysisResult | null;
   extracted_claims: ExtractedClaim[];
   evidence_sources: EvidenceSource[];
+  media_forensics?: MediaForensicsResult | null;
+  context_consistency?: ContextConsistencyResult | null;
   final_report: FinalReport;
 }
 
 export interface IntegrationInfo {
   configured: boolean;
   label: string;
-  mode: "live" | "demo" | "unavailable";
+  mode: string;
 }
 
 export interface DashboardStats {
   total_investigations: number;
   images_analyzed: number;
+  videos_analyzed: number;
+  audio_analyzed: number;
   text_analyses_completed: number;
   potentially_ai_detected: number;
+  geolocated_count: number;
+  average_confidence_score?: number | null;
   verdict_breakdown: Record<string, number>;
-  activity_series: Array<{ date: string; images: number; text: number; total: number }>;
+  modality_breakdown: Record<string, number>;
+  activity_series: Array<{
+    date: string;
+    images: number;
+    videos: number;
+    audio: number;
+    text: number;
+    total: number;
+  }>;
   recent_investigations: InvestigationSummary[];
   integrations: Record<string, IntegrationInfo>;
 }

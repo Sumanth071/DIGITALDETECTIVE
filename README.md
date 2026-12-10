@@ -1,15 +1,12 @@
-# Digital Detective
-**AI-Orchestrated Framework for Multimodal OSINT-Based Media Authenticity Verification**
+# GeoTraceAI: An Intelligent AI System Using OSINT Tools for Image Geolocation and Deepfake Detection
 
-> *"Uncover the Truth Behind Every Digital Story."*
-
-Digital Detective is a full-stack OSINT and AI-assisted media verification platform built to help journalists, researchers, investigators, and everyday users evaluate potentially misleading, manipulated, out-of-context, or AI-generated images and text.
+GeoTraceAI is a full-stack multimodal OSINT and AI-assisted media verification platform built to help journalists, researchers, investigators, and everyday users verify **images, videos, audio clips, and text claims** with clear, plain-English reports.
 
 ---
 
 ## Academic Project Attribution
 
-- **Project Title:** Digital Detective: An AI-Orchestrated Framework for Multimodal OSINT-Based Media Authenticity Verification.
+- **Project Title:** GeoTraceAI: An Intelligent AI System Using OSINT Tools for Image Geolocation and Deepfake Detection
 - **Students:**
   - Swarna Haritha (`23481A05N2`)
   - V. Krishna Alekya (`23481A05P8`)

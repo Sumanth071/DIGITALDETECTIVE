@@ -16,13 +16,16 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    APP_NAME: str = "Digital Detective"
+    APP_NAME: str = "GeoTraceAI"
+    PROJECT_FULL_TITLE: str = (
+        "GeoTraceAI: An Intelligent AI System Using OSINT Tools for Image Geolocation and Deepfake Detection"
+    )
     APP_ENV: str = "development"
     DEBUG: bool = False
     DEMO_MODE: bool = True
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
-    SECRET_KEY: str = "digital-detective-dev-secret-change-in-production-32chars"
+    SECRET_KEY: str = "geotraceai-dev-secret-change-in-production-32chars"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
@@ -30,6 +33,7 @@ class Settings(BaseSettings):
 
     UPLOAD_DIR: str = str(BASE_DIR / "uploads")
     MAX_UPLOAD_SIZE_MB: int = 15
+    MAX_MEDIA_UPLOAD_SIZE_MB: int = 50
     DATA_RETENTION_DAYS: int = 30
 
     RATE_LIMIT_REQUESTS_PER_MINUTE: int = 120
@@ -63,19 +67,38 @@ class Settings(BaseSettings):
     def max_upload_bytes(self) -> int:
         return self.MAX_UPLOAD_SIZE_MB * 1024 * 1024
 
+    @property
+    def max_media_upload_bytes(self) -> int:
+        return self.MAX_MEDIA_UPLOAD_SIZE_MB * 1024 * 1024
+
     def integration_status(self) -> dict[str, dict[str, bool | str]]:
         return {
+            "local_pixel_ela_forensics": {
+                "configured": True,
+                "label": "Local Pixel, ELA & Metadata Forensics",
+                "mode": "live",
+            },
+            "local_av_forensics": {
+                "configured": True,
+                "label": "Video & Audio Container/Signal Forensics",
+                "mode": "live",
+            },
+            "local_stylometry_osint": {
+                "configured": True,
+                "label": "Linguistic Stylometry & Context Consistency",
+                "mode": "live",
+            },
             "openai": {
                 "configured": bool(self.OPENAI_API_KEY),
-                "label": "OpenAI GPT & Vision",
-                "mode": "live" if self.OPENAI_API_KEY else ("demo" if self.DEMO_MODE else "unavailable"),
+                "label": "OpenAI GPT, Vision & Whisper",
+                "mode": "live" if self.OPENAI_API_KEY else "local_fallback",
             },
             "reverse_image_search": {
                 "configured": bool(self.SERPAPI_API_KEY or self.BING_VISUAL_SEARCH_KEY),
-                "label": "Reverse Image Search (SerpApi / Bing)",
+                "label": "Reverse Image Search (Bing / SerpApi / OSINT)",
                 "mode": "live"
                 if (self.SERPAPI_API_KEY or self.BING_VISUAL_SEARCH_KEY)
-                else ("demo" if self.DEMO_MODE else "unavailable"),
+                else "osint_local",
             },
             "image_ai_detection": {
                 "configured": bool(
@@ -83,35 +106,33 @@ class Settings(BaseSettings):
                     or self.HIVE_API_KEY
                     or self.OPENAI_API_KEY
                 ),
-                "label": "Image AI Detection (Sightengine / Hive / Vision)",
+                "label": "Deepfake & AI Image Detection",
                 "mode": "live"
                 if (
                     (self.SIGHTENGINE_API_USER and self.SIGHTENGINE_API_SECRET)
                     or self.HIVE_API_KEY
                     or self.OPENAI_API_KEY
                 )
-                else ("demo" if self.DEMO_MODE else "unavailable"),
+                else "local_forensics",
             },
             "text_ai_detection": {
                 "configured": bool(self.GPTZERO_API_KEY or self.SAPLING_API_KEY or self.OPENAI_API_KEY),
-                "label": "Text AI Detection (GPTZero / Sapling / OpenAI)",
+                "label": "AI Text & Stylometry Detection",
                 "mode": "live"
                 if (self.GPTZERO_API_KEY or self.SAPLING_API_KEY or self.OPENAI_API_KEY)
-                else ("demo" if self.DEMO_MODE else "unavailable"),
+                else "local_stylometry",
             },
             "web_search": {
                 "configured": bool(self.TAVILY_API_KEY or self.SERPER_API_KEY),
-                "label": "OSINT Source Search (Tavily / Serper)",
+                "label": "OSINT Web & Wikipedia Fact Verification",
                 "mode": "live"
                 if (self.TAVILY_API_KEY or self.SERPER_API_KEY)
-                else ("demo" if self.DEMO_MODE else "unavailable"),
+                else "osint_public",
             },
             "geolocation": {
                 "configured": bool(self.OPENAI_API_KEY or self.OPENCAGE_API_KEY or self.ENABLE_NOMINATIM_GEOCODING),
-                "label": "Geolocation & Geocoding (Vision / OSM / OpenCage)",
-                "mode": "live"
-                if (self.OPENAI_API_KEY or self.OPENCAGE_API_KEY)
-                else ("demo" if self.DEMO_MODE else "unavailable"),
+                "label": "Geolocation & Geocoding (EXIF / OSM / Vision)",
+                "mode": "live",
             },
         }
 

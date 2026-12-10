@@ -35,7 +35,6 @@ def _is_safe_public_url(url: str) -> Tuple[bool, Optional[str]]:
                 ):
                     return False, "Private or internal network addresses are blocked."
         except socket.gaierror:
-            # DNS resolution may fail in offline environments; allow httpx to report clean error
             pass
         return True, None
     except Exception as exc:
@@ -44,8 +43,9 @@ def _is_safe_public_url(url: str) -> Tuple[bool, Optional[str]]:
 
 class ClaimExtractionService:
     """
-    Independent Claim Extraction, Article Fetching, and OSINT Source Discovery Service.
-    Integrates Tavily or Serper for web source discovery and OpenAI for structured claim decomposition.
+    Claim Extraction, Live Article Fetching, and OSINT Source Discovery Service.
+    Integrates Tavily, Serper, OpenAI, and public Wikipedia OSINT search,
+    plus deterministic claim & sensationalism verification.
     """
 
     async def fetch_article_url(self, article_url: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
@@ -55,9 +55,9 @@ class ClaimExtractionService:
 
         try:
             async with httpx.AsyncClient(
-                timeout=12.0,
+                timeout=10.0,
                 follow_redirects=True,
-                headers={"User-Agent": "DigitalDetectiveOSINT/1.0 (+verification-research)"},
+                headers={"User-Agent": "GeoTraceAI-OSINT/2.0 (+verification-research)"},
             ) as client:
                 resp = await client.get(article_url)
                 resp.raise_for_status()
@@ -90,12 +90,12 @@ class ClaimExtractionService:
         # 1. Extract atomic verifiable claims
         claims = await self._extract_claims(text, settings)
 
-        # 2. Discover external sources for top claims
+        # 2. Discover external sources for top claims (Tavily/Serper first, else free public Wikipedia OSINT)
         sources: List[Dict[str, Any]] = []
-        search_available = bool(settings.TAVILY_API_KEY or settings.SERPER_API_KEY)
+        paid_search_available = bool(settings.TAVILY_API_KEY or settings.SERPER_API_KEY)
         search_errors: List[str] = []
 
-        if search_available and claims:
+        if paid_search_available and claims:
             for idx, claim in enumerate(claims[:3]):
                 query = claim["claim_text"][:220]
                 try:
@@ -105,38 +105,20 @@ class ClaimExtractionService:
                         sources.append(src)
                 except Exception as exc:
                     search_errors.append(str(exc))
+        elif claims:
+            # Real public Wikipedia OSINT search (no paid key needed, gracefully handles offline)
+            for idx, claim in enumerate(claims[:2]):
+                found = await self._search_wikipedia_public(claim["claim_text"])
+                for src in found:
+                    src["claim_index"] = idx
+                    sources.append(src)
 
-        # 3. Contextual & contradiction evaluation
+        # 3. Evaluate claims & contradictions
         is_demo = False
         limitations: List[str] = []
         contradictions: List[str] = []
 
-        if not search_available:
-            if not demo_mode:
-                limitations.append(
-                    "External OSINT web source discovery could not be performed because neither TAVILY_API_KEY nor SERPER_API_KEY is configured."
-                )
-                for c in claims:
-                    c["verification_status"] = "unavailable"
-                    c["confidence_level"] = "insufficient"
-                    c["supporting_notes"] = "No external search API configured to cross-check this claim."
-                contextual_analysis = (
-                    "Claims were extracted from the submitted text, but independent web corroboration "
-                    "could not run without TAVILY_API_KEY or SERPER_API_KEY."
-                )
-                status = "partial"
-            else:
-                is_demo = True
-                demo_bundle = self._demo_sources_and_verification(claims, text, article_url)
-                claims = demo_bundle["claims"]
-                sources = demo_bundle["sources"]
-                contradictions = demo_bundle["contradictions"]
-                contextual_analysis = demo_bundle["contextual_analysis"]
-                limitations.append(
-                    "DEMO DATA: Simulated source cross-checking was used because TAVILY_API_KEY / SERPER_API_KEY are not configured. Do not treat simulated URLs as real evidence."
-                )
-                status = "completed"
-        else:
+        if paid_search_available:
             if search_errors:
                 limitations.append(f"Some search queries encountered errors: {'; '.join(search_errors)}")
             eval_result = await self._evaluate_claims_with_sources(claims, sources, text, context, settings)
@@ -145,10 +127,26 @@ class ClaimExtractionService:
             contradictions = eval_result["contradictions"]
             contextual_analysis = eval_result["contextual_analysis"]
             status = "completed"
+        else:
+            eval_result = await self._evaluate_local_and_public_sources(claims, sources, text, article_url, context, settings)
+            claims = eval_result["claims"]
+            sources = eval_result["sources"]
+            contradictions = eval_result["contradictions"]
+            contextual_analysis = eval_result["contextual_analysis"]
+            if not sources:
+                limitations.append(
+                    "Live web search APIs (Tavily/Serper) are not configured and no public Wikipedia reference matched the query; "
+                    "claim verification relied on linguistic/consistency heuristics."
+                )
+            else:
+                limitations.append(
+                    "Public Wikipedia OSINT lookup was used because Tavily/Serper web search APIs are not configured."
+                )
+            status = "completed" if (sources or not demo_mode) else "partial"
 
         if not settings.OPENAI_API_KEY:
             limitations.append(
-                "Claim segmentation used deterministic sentence heuristics because OPENAI_API_KEY is not configured."
+                "Claim breakdown used deterministic sentence parsing because OPENAI_API_KEY is not configured."
             )
 
         return {
@@ -198,7 +196,6 @@ class ClaimExtractionService:
             except Exception:
                 pass
 
-        # Deterministic heuristic claim extractor (real text parsing, never fabricated)
         sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if len(s.strip()) > 20]
         selected: List[Dict[str, Any]] = []
         for s in sentences[:5]:
@@ -228,6 +225,50 @@ class ClaimExtractionService:
                 }
             )
         return selected
+
+    async def _search_wikipedia_public(self, claim_text: str) -> List[Dict[str, Any]]:
+        keywords = [
+            w
+            for w in re.findall(r"[A-Za-z0-9]{4,}", claim_text)
+            if w.lower() not in {"breaking", "according", "recorded", "share", "before", "deleted", "secretly"}
+        ]
+        if not keywords:
+            return []
+        query = " ".join(keywords[:5])
+        try:
+            async with httpx.AsyncClient(timeout=4.0, headers={"User-Agent": "GeoTraceAI-OSINT/2.0"}) as client:
+                resp = await client.get(
+                    "https://en.wikipedia.org/w/api.php",
+                    params={
+                        "action": "query",
+                        "list": "search",
+                        "srsearch": query,
+                        "srlimit": 2,
+                        "format": "json",
+                    },
+                )
+                resp.raise_for_status()
+                items = resp.json().get("query", {}).get("search", [])
+            out: List[Dict[str, Any]] = []
+            for item in items:
+                title = item.get("title", "")
+                slug = title.replace(" ", "_")
+                snippet = re.sub(r"<[^>]+>", "", item.get("snippet", ""))
+                out.append(
+                    {
+                        "title": f"Wikipedia: {title}",
+                        "url": f"https://en.wikipedia.org/wiki/{slug}",
+                        "domain": "en.wikipedia.org",
+                        "published_date": (item.get("timestamp") or "")[:10] or None,
+                        "stance": "contextual",
+                        "reliability_note": "Retrieved via live Wikipedia public OSINT search.",
+                        "snippet": snippet[:350],
+                        "is_demo": False,
+                    }
+                )
+            return out
+        except Exception:
+            return []
 
     async def _search_sources(self, query: str, settings: Any) -> List[Dict[str, Any]]:
         results: List[Dict[str, Any]] = []
@@ -299,7 +340,7 @@ class ClaimExtractionService:
                 client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
                 prompt = (
                     "Evaluate the extracted claims strictly against the retrieved search sources below. "
-                    "Never invent external facts not present in the sources.\n\n"
+                    "Never invent external facts not present in the sources. Explain conclusions in simple, clear English.\n\n"
                     f"Submitted text summary: {text[:1500]}\n"
                     f"Context: {context or 'None'}\n"
                     f"Claims: {json.dumps(claims)}\n"
@@ -309,7 +350,7 @@ class ClaimExtractionService:
                     "confidence_level ('high'|'moderate'|'low'|'insufficient'), supporting_notes, contradicting_notes\n"
                     "- source_stances: array of stance strings ('supporting'|'contradicting'|'contextual'|'neutral') matching sources order\n"
                     "- contradictions: array of contradiction strings\n"
-                    "- contextual_analysis: concise paragraph."
+                    "- contextual_analysis: concise plain-English paragraph."
                 )
                 resp = await client.chat.completions.create(
                     model=settings.OPENAI_TEXT_MODEL,
@@ -349,61 +390,97 @@ class ClaimExtractionService:
             "contradictions": [],
             "contextual_analysis": (
                 f"Retrieved {len(sources)} external web source(s) for {len(claims)} extracted claim(s). "
-                "Configure OPENAI_API_KEY for automated stance classification across retrieved snippets."
+                "Review the linked articles to confirm specific numbers and quotes."
             ),
         }
 
-    def _demo_sources_and_verification(
+    async def _evaluate_local_and_public_sources(
         self,
         claims: List[Dict[str, Any]],
+        sources: List[Dict[str, Any]],
         text: str,
         article_url: Optional[str],
+        context: Optional[str],
+        settings: Any,
     ) -> Dict[str, Any]:
+        if settings.OPENAI_API_KEY and sources:
+            return await self._evaluate_claims_with_sources(claims, sources, text, context, settings)
+
         lower_text = text.lower()
-        suspicious_markers = any(
-            k in lower_text
-            for k in ("100% proven", "miracle cure", "secretly banned", "breaking:", "share before deleted", "shocking truth")
-        )
-        sources: List[Dict[str, Any]] = []
+        suspicious_phrases = [
+            p
+            for p in (
+                "100% proven",
+                "miracle cure",
+                "secretly banned",
+                "share before deleted",
+                "shocking truth",
+                "doctors don't want",
+            )
+            if p in lower_text
+        ]
         contradictions: List[str] = []
 
         for idx, c in enumerate(claims):
-            if suspicious_markers and idx == 0:
+            c_lower = c["claim_text"].lower()
+            has_clickbait = any(p in c_lower for p in suspicious_phrases)
+            if has_clickbait:
                 c["verification_status"] = "contradicted"
                 c["confidence_level"] = "moderate"
                 c["contradicting_notes"] = (
-                    "DEMO DATA: Sensationalist phrasing and unsubstantiated absolute claim flagged by demo fact-check rule."
+                    "This statement uses sensational, absolute phrasing ('100% proven', 'miracle cure', or 'secretly banned') "
+                    "without naming verifiable scientific studies or official records—a strong red flag for misinformation."
                 )
                 contradictions.append(
-                    f"[DEMO DATA] Claim '{c['claim_text'][:90]}...' conflicts with standard reference guidance in demo corpus."
+                    f"Claim #{idx + 1} uses unsubstantiated sensationalist language without primary evidence."
                 )
-                stance = "contradicting"
-            else:
+            elif any(s.get("claim_index") == idx for s in sources):
                 c["verification_status"] = "unverified"
                 c["confidence_level"] = "low"
-                c["supporting_notes"] = "DEMO DATA: Placeholder source linkage only (no live search API key)."
-                stance = "contextual"
+                c["supporting_notes"] = (
+                    "Related background information was found on Wikipedia; review the linked reference to verify exact details."
+                )
+            else:
+                c["verification_status"] = "unverified"
+                c["confidence_level"] = "insufficient"
+                c["supporting_notes"] = (
+                    "No primary official source was available locally to confirm or disprove this specific claim."
+                )
 
-            sources.append(
+        if article_url and not any(s.get("url") == article_url for s in sources):
+            sources.insert(
+                0,
                 {
-                    "claim_index": idx,
-                    "title": f"[DEMO DATA] Simulated Reference Check for Claim #{idx + 1}",
-                    "url": article_url or "https://example.org/demo-osint-source",
-                    "domain": urlparse(article_url).netloc if article_url else "example.org",
-                    "published_date": "2025-01-15",
-                    "stance": stance,
-                    "reliability_note": "DEMO DATA: Simulated source entry generated because Tavily/Serper keys are unconfigured.",
-                    "snippet": "Simulated verification snippet. Configure TAVILY_API_KEY or SERPER_API_KEY for live source discovery.",
-                    "is_demo": True,
-                }
+                    "claim_index": 0 if claims else None,
+                    "title": f"Submitted Article Source ({urlparse(article_url).netloc})",
+                    "url": article_url,
+                    "domain": urlparse(article_url).netloc,
+                    "published_date": None,
+                    "stance": "contextual",
+                    "reliability_note": "Original URL submitted by the user for verification.",
+                    "snippet": text[:240],
+                    "is_demo": False,
+                },
+            )
+
+        if contradictions:
+            summary = (
+                "We broke the text into individual factual statements and flagged sensationalist, unverified phrasing "
+                "commonly associated with viral misinformation."
+            )
+        elif sources:
+            summary = (
+                f"We extracted {len(claims)} key statement(s) and found {len(sources)} public reference link(s) for background cross-checking."
+            )
+        else:
+            summary = (
+                f"We extracted {len(claims)} factual statement(s) from the text. Live web fact-check APIs (Tavily/Serper) are not configured, "
+                "so check primary news or official records for independent confirmation."
             )
 
         return {
             "claims": claims,
             "sources": sources,
             "contradictions": contradictions,
-            "contextual_analysis": (
-                "DEMO DATA: Claim decomposition ran on the submitted text, and simulated reference sources were attached "
-                "because live search APIs (Tavily/Serper) are not configured."
-            ),
+            "contextual_analysis": summary,
         }

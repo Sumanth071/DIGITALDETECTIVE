@@ -13,6 +13,7 @@ export function SettingsPage() {
     status: string;
     demo_mode_enabled: boolean;
     max_upload_size_mb?: number;
+    max_media_upload_size_mb?: number;
     data_retention_days?: number;
     integrations: Record<string, { configured: boolean; label: string; mode: string }>;
   } | null>(null);
@@ -35,8 +36,8 @@ export function SettingsPage() {
         type: "info",
         title: "Preference Saved",
         description: updated.preferred_demo_mode
-          ? "Simulated DEMO DATA fallback enabled when API keys are missing."
-          : "Strict real-only mode enabled (unconfigured modules report unavailable).",
+          ? "Fallback adapter enabled when optional paid search keys are absent."
+          : "Strict mode enabled (unconfigured external APIs report unavailable).",
       });
     } catch (err: any) {
       toast({ type: "error", title: "Failed to save", description: err.message });
@@ -45,38 +46,37 @@ export function SettingsPage() {
 
   return (
     <DashboardLayout
-      title="Platform Settings & Integrations"
-      subtitle="Control verification fallback behavior and inspect backend OSINT/AI service readiness"
+      title="System & Verification Modules"
+      subtitle="Inspect local forensic engines and external OSINT/AI service connections"
     >
       <div className="max-w-4xl space-y-6">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-cyan-400" />
-              Verification Mode Preference
+              <Shield className="h-4 w-4 text-violet-600" />
+              External Search Mode Preference
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-navy-900/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-100 bg-violet-50/50 p-4">
               <div className="max-w-xl">
-                <p className="text-sm font-semibold text-white">
-                  Simulated Demo Fallback for Unconfigured APIs
+                <p className="text-sm font-bold text-[#1E1B4B]">
+                  Fallback Mode for Unconfigured Paid Search APIs
                 </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  When enabled, modules without configured external API keys return clearly badged{" "}
-                  <span className="text-amber-300 font-mono">DEMO DATA</span> adapters for demonstration.
-                  When disabled, unconfigured modules strictly report Unavailable.
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Local pixel, metadata, audio, video, stylometry, and public OSINT checks always run live.
+                  This toggle controls whether unconfigured paid web search keys show demonstration alerts or strictly report unavailable.
                 </p>
               </div>
               <button
                 onClick={toggleDemoPreference}
                 className={`rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors ${
                   user?.preferred_demo_mode
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                    : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    ? "bg-violet-100 text-violet-900 border-violet-300"
+                    : "bg-teal-100 text-teal-900 border-teal-300"
                 }`}
               >
-                {user?.preferred_demo_mode ? "Demo Fallback: ON" : "Strict Real-Only: ON"}
+                {user?.preferred_demo_mode ? "Fallback: ON" : "Strict Mode: ON"}
               </button>
             </div>
           </CardContent>
@@ -85,8 +85,8 @@ export function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Server className="h-4 w-4 text-cyan-400" />
-              Backend AI &amp; OSINT Integration Status
+              <Server className="h-4 w-4 text-teal-600" />
+              AI &amp; OSINT Engine Status
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -96,24 +96,20 @@ export function SettingsPage() {
                 <Skeleton className="h-10 w-full" />
               </div>
             ) : (
-              <div className="divide-y divide-slate-800/80">
+              <div className="divide-y divide-violet-100">
                 {health &&
                   Object.entries(health.integrations).map(([key, item]) => (
                     <div key={key} className="py-3 flex items-center justify-between gap-4 text-sm">
                       <div>
-                        <p className="font-medium text-slate-100">{item.label}</p>
-                        <p className="text-xs text-slate-400">
+                        <p className="font-semibold text-[#1E1B4B]">{item.label}</p>
+                        <p className="text-xs text-slate-500">
                           {item.configured
-                            ? "API credentials loaded on backend server."
-                            : "No API key detected in backend .env configuration."}
+                            ? "Active and ready on the backend server."
+                            : "Optional cloud key not set; using GeoTraceAI built-in local/public engine."}
                         </p>
                       </div>
-                      <Badge
-                        variant={
-                          item.mode === "live" ? "success" : item.mode === "demo" ? "demo" : "default"
-                        }
-                      >
-                        {item.mode.toUpperCase()}
+                      <Badge variant={item.mode === "live" ? "success" : "purple"}>
+                        {item.mode.replace("_", " ").toUpperCase()}
                       </Badge>
                     </div>
                   ))}
@@ -122,18 +118,17 @@ export function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Card className="p-4 border-slate-800">
-          <div className="flex items-start gap-3 text-xs text-slate-400">
-            <Lock className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
+        <Card className="p-4 bg-teal-50/40 border-teal-200/70">
+          <div className="flex items-start gap-3 text-xs text-teal-950">
+            <Lock className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p>
-                All AI and OSINT API keys are stored exclusively in backend environment variables (`.env`)
-                and are never transmitted to or exposed within the browser frontend.
+                All optional API keys remain strictly on the backend server (`.env`) and are never exposed in the browser.
               </p>
               {health && (
-                <p className="font-mono text-[11px] text-slate-300">
-                  Max Upload Size: {health.max_upload_size_mb ?? 15} MB • Retention Window:{" "}
-                  {health.data_retention_days ?? 30} days
+                <p className="font-mono text-[11px] text-teal-800">
+                  Image Limit: {health.max_upload_size_mb ?? 15} MB • Video/Audio Limit:{" "}
+                  {health.max_media_upload_size_mb ?? 50} MB • Retention: {health.data_retention_days ?? 30} days
                 </p>
               )}
             </div>

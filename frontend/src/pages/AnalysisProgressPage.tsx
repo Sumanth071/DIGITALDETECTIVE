@@ -25,7 +25,7 @@ export function AnalysisProgressPage() {
         if (!active) return;
         setData(res);
         if (res.status === "processing" || res.status === "pending") {
-          timer = window.setTimeout(poll, 1200);
+          timer = window.setTimeout(poll, 1000);
         }
       } catch (err: any) {
         if (active) setError(err.message || "Unable to fetch analysis progress.");
@@ -44,14 +44,14 @@ export function AnalysisProgressPage() {
 
   return (
     <DashboardLayout
-      title="Analysis Orchestration Progress"
-      subtitle={data ? data.title : "Tracking real-time pipeline execution"}
+      title="Verification Progress"
+      subtitle={data ? data.title : "Tracking real-time pipeline steps"}
     >
       {error ? (
-        <Card className="p-6 border-rose-500/40">
-          <div className="flex items-center gap-3 text-rose-300">
+        <Card className="p-6 border-rose-200 bg-rose-50">
+          <div className="flex items-center gap-3 text-rose-700">
             <AlertCircle className="h-5 w-5" />
-            <p className="text-sm">{error}</p>
+            <p className="text-sm font-medium">{error}</p>
           </div>
         </Card>
       ) : !data ? (
@@ -67,27 +67,27 @@ export function AnalysisProgressPage() {
                 <div>
                   <CardTitle className="flex items-center gap-2">
                     {isComplete ? (
-                      <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+                      <CheckCircle2 className="h-5 w-5 text-teal-600" />
                     ) : isFailed ? (
-                      <AlertCircle className="h-5 w-5 text-rose-400" />
+                      <AlertCircle className="h-5 w-5 text-rose-600" />
                     ) : (
-                      <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+                      <Loader2 className="h-5 w-5 animate-spin text-violet-600" />
                     )}
                     <span>
                       {isComplete
-                        ? "Verification Pipeline Completed"
+                        ? "Verification Complete"
                         : isFailed
-                          ? "Pipeline Failed"
-                          : `Executing Stage: ${data.current_stage.replace("_", " ")}`}
+                          ? "Verification Failed"
+                          : `Running Step: ${data.current_stage.replace(/_/g, " ")}`}
                     </span>
                   </CardTitle>
-                  <p className="text-xs text-slate-400 font-mono mt-1">
-                    Investigation ID: {data.id}
+                  <p className="text-xs text-slate-500 font-mono mt-1">
+                    Case ID: {data.id} • Type: {data.content_type.toUpperCase()}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  {data.final_report && <VerdictBadge verdict={data.final_report.verdict_category} size="lg" />}
-                  <span className="font-mono text-lg font-bold text-cyan-300">
+                  {data.final_report && <VerdictBadge verdict={data.final_report.verdict_category} size="lg" plain />}
+                  <span className="font-mono text-lg font-bold text-violet-700">
                     {data.progress_percent}%
                   </span>
                 </div>
@@ -103,22 +103,22 @@ export function AnalysisProgressPage() {
               />
 
               {isFailed && (
-                <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-300">
-                  {data.error_message || "An unexpected error occurred during orchestration."}
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                  {data.error_message || "An unexpected error occurred during verification."}
                 </div>
               )}
 
               {isComplete && (
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-                  <p className="text-sm text-emerald-200">
-                    All verification modules and final evidence synthesis are complete.
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-teal-200 bg-teal-50/70 p-4">
+                  <p className="text-sm font-medium text-teal-900">
+                    All checks and plain-English evidence synthesis are complete.
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <Button onClick={() => navigate(`/investigations/${data.id}/results`)}>
-                      View Module Breakdown <ArrowRight className="h-4 w-4" />
+                      View Easy-to-Read Results <ArrowRight className="h-4 w-4" />
                     </Button>
                     <Link to={`/reports/${data.id}`}>
-                      <Button variant="outline">Open Unified Report</Button>
+                      <Button variant="outline">Open Full Report</Button>
                     </Link>
                   </div>
                 </div>

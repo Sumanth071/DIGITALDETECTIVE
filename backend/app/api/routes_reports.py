@@ -69,6 +69,8 @@ def get_report(
         text_analysis_result=inv.text_analysis_result,
         extracted_claims=inv.extracted_claims,
         evidence_sources=inv.evidence_sources,
+        media_forensics=inv.media_forensics,
+        context_consistency=inv.context_consistency,
         final_report=inv.final_report,
     )
 
@@ -81,7 +83,7 @@ def export_report_pdf(
 ):
     inv = _find_investigation_for_report(report_id, current_user.id, db)
     pdf_bytes = generate_investigation_pdf(inv)
-    filename = f"digital-detective-report-{str(inv.id)[:8]}.pdf"
+    filename = f"geotraceai-report-{str(inv.id)[:8]}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

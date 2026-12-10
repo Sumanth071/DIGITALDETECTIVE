@@ -3,6 +3,7 @@ import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { AuthProvider } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { AnalysisProgressPage } from "@/pages/AnalysisProgressPage";
+import { AudioInvestigationPage } from "@/pages/AudioInvestigationPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { DetailedReportPage } from "@/pages/DetailedReportPage";
 import { ImageInvestigationPage } from "@/pages/ImageInvestigationPage";
@@ -14,6 +15,7 @@ import { ProfilePage } from "@/pages/ProfilePage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { TextInvestigationPage } from "@/pages/TextInvestigationPage";
+import { VideoInvestigationPage } from "@/pages/VideoInvestigationPage";
 
 export function App() {
   return (
@@ -38,6 +40,22 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <ImageInvestigationPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/investigate/video"
+              element={
+                <ProtectedRoute>
+                  <VideoInvestigationPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/investigate/audio"
+              element={
+                <ProtectedRoute>
+                  <AudioInvestigationPage />
                 </ProtectedRoute>
               }
             />

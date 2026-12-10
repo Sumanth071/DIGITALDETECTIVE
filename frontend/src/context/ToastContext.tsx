@@ -36,34 +36,34 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((item) => {
           const Icon =
             item.type === "success" ? CheckCircle2 : item.type === "error" ? AlertCircle : Info;
-          const border =
+          const style =
             item.type === "success"
-              ? "border-emerald-500/40 bg-emerald-950/85"
+              ? "border-emerald-200 bg-emerald-50/95"
               : item.type === "error"
-                ? "border-rose-500/40 bg-rose-950/85"
-                : "border-cyan-500/40 bg-navy-900/90";
+                ? "border-rose-200 bg-rose-50/95"
+                : "border-violet-200 bg-white/95";
           const iconColor =
             item.type === "success"
-              ? "text-emerald-400"
+              ? "text-emerald-600"
               : item.type === "error"
-                ? "text-rose-400"
-                : "text-cyan-400";
+                ? "text-rose-600"
+                : "text-violet-600";
 
           return (
             <div
               key={item.id}
-              className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-2xl backdrop-blur-md ${border}`}
+              className={`pointer-events-auto flex items-start gap-3 rounded-2xl border p-3.5 shadow-soft-lg backdrop-blur-md ${style}`}
             >
               <Icon className={`h-5 w-5 shrink-0 mt-0.5 ${iconColor}`} />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-100">{item.title}</p>
+                <p className="text-sm font-semibold text-[#1E1B4B]">{item.title}</p>
                 {item.description && (
-                  <p className="text-xs text-slate-300 mt-0.5 break-words">{item.description}</p>
+                  <p className="text-xs text-slate-600 mt-0.5 break-words">{item.description}</p>
                 )}
               </div>
               <button
                 onClick={() => remove(item.id)}
-                className="text-slate-400 hover:text-slate-200 transition-colors"
+                className="text-slate-400 hover:text-slate-700 transition-colors"
                 aria-label="Close notification"
               >
                 <X className="h-4 w-4" />

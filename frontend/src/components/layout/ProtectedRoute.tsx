@@ -7,10 +7,10 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-navy-950 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
-          <p className="text-sm font-mono text-slate-400">Verifying investigator session...</p>
+          <div className="h-10 w-10 rounded-full border-2 border-violet-600 border-t-transparent animate-spin" />
+          <p className="text-sm font-medium text-violet-800">Loading your GeoTraceAI workspace...</p>
         </div>
       </div>
     );

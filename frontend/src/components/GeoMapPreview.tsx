@@ -7,11 +7,13 @@ export function GeoMapPreview({ geo }: { geo: GeolocationResult }) {
 
   if (!hasCoords) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700/80 bg-navy-950/60 p-6 text-center min-h-[200px]">
-        <Compass className="h-8 w-8 text-slate-500 mb-2" />
-        <p className="text-sm font-medium text-slate-300">Map Pin Withheld (Insufficient Coordinates)</p>
-        <p className="text-xs text-slate-400 max-w-md mt-1">
-          Digital Detective never plots unverified map coordinates without sufficient EXIF GPS or uniquely identifiable landmarks.
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-violet-200 bg-violet-50/50 p-6 text-center min-h-[190px]">
+        <div className="rounded-full bg-white p-3 border border-violet-200 text-violet-500 mb-2.5 shadow-sm">
+          <Compass className="h-6 w-6" />
+        </div>
+        <p className="text-sm font-semibold text-[#1E1B4B]">Location Pin Not Shown (No Verified GPS)</p>
+        <p className="text-xs text-slate-600 max-w-md mt-1 leading-relaxed">
+          We only place a pin on the map when real GPS coordinates or unmistakable landmarks are found—GeoTraceAI never guesses a location.
         </p>
       </div>
     );
@@ -26,16 +28,16 @@ export function GeoMapPreview({ geo }: { geo: GeolocationResult }) {
 
   return (
     <div className="space-y-2">
-      <div className="overflow-hidden rounded-xl border border-cyan-500/30 bg-navy-950 h-[250px] relative">
+      <div className="overflow-hidden rounded-2xl border border-teal-200 bg-teal-50/30 h-[240px] relative shadow-sm">
         <iframe
           title="Geolocation Map Preview"
           src={osmUrl}
-          className="w-full h-full border-0 opacity-90"
+          className="w-full h-full border-0"
           loading="lazy"
         />
       </div>
-      <div className="flex items-center justify-between text-xs text-slate-400">
-        <span className="inline-flex items-center gap-1.5 font-mono text-cyan-300">
+      <div className="flex items-center justify-between text-xs text-slate-600">
+        <span className="inline-flex items-center gap-1.5 font-mono font-medium text-teal-700">
           <MapPin className="h-3.5 w-3.5" />
           {lat.toFixed(5)}, {lon.toFixed(5)}
         </span>
@@ -43,9 +45,9 @@ export function GeoMapPreview({ geo }: { geo: GeolocationResult }) {
           href={externalLink}
           target="_blank"
           rel="noreferrer"
-          className="text-cyan-400 hover:underline"
+          className="font-semibold text-violet-700 hover:text-violet-900 hover:underline"
         >
-          Open in OpenStreetMap ↗
+          Open Interactive Map ↗
         </a>
       </div>
     </div>

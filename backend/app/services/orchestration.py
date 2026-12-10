@@ -7,23 +7,28 @@ from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
 from app.models.models import (
     AIDetectionResult,
+    ContextConsistencyResult,
     EvidenceSource,
     ExtractedClaim,
     FinalReport,
     GeolocationResult,
     ImageMetadata,
     Investigation,
+    MediaForensicsResult,
     ReverseSearchResult,
     TextAnalysisResult,
     UploadedMedia,
 )
+from app.services.audio_forensics import AudioForensicsService
 from app.services.claim_extraction import ClaimExtractionService
+from app.services.context_consistency import ContextConsistencyService
 from app.services.evidence_synthesis import EvidenceSynthesisService
 from app.services.geolocation_service import GeoLocationService
 from app.services.image_authenticity import ImageAuthenticityService
 from app.services.metadata_service import ImageMetadataService
 from app.services.reverse_image_search import ReverseImageSearchService
 from app.services.text_authenticity import TextAuthenticityService
+from app.services.video_forensics import VideoForensicsService
 
 
 IMAGE_STAGE_KEYS = [
@@ -32,6 +37,26 @@ IMAGE_STAGE_KEYS = [
     "reverse_search",
     "geolocation",
     "ai_detection",
+    "synthesis",
+    "report",
+]
+
+VIDEO_STAGE_KEYS = [
+    "upload",
+    "container_forensics",
+    "geolocation",
+    "deepfake_analysis",
+    "context_check",
+    "synthesis",
+    "report",
+]
+
+AUDIO_STAGE_KEYS = [
+    "upload",
+    "signal_forensics",
+    "transcription",
+    "voice_ai_detection",
+    "context_check",
     "synthesis",
     "report",
 ]
@@ -48,7 +73,14 @@ TEXT_STAGE_KEYS = [
 
 
 def initial_stages(content_type: str) -> Dict[str, str]:
-    keys = IMAGE_STAGE_KEYS if content_type == "image" else TEXT_STAGE_KEYS
+    if content_type == "image":
+        keys = IMAGE_STAGE_KEYS
+    elif content_type == "video":
+        keys = VIDEO_STAGE_KEYS
+    elif content_type == "audio":
+        keys = AUDIO_STAGE_KEYS
+    else:
+        keys = TEXT_STAGE_KEYS
     stages = {k: "pending" for k in keys}
     stages[keys[0]] = "completed"
     return stages
@@ -56,9 +88,10 @@ def initial_stages(content_type: str) -> Dict[str, str]:
 
 class OrchestrationEngine:
     """
-    Central AI & OSINT Orchestration Engine.
-    Coordinates independent analysis modules, runs parallel steps where appropriate,
-    persists structured results across all relational tables, and generates the unified report.
+    GeoTraceAI Central AI & OSINT Orchestration Engine.
+    Coordinates Image, Video, Audio, and Text verification pipelines, persists
+    structured forensic findings, checks media-context consistency, and synthesizes
+    a plain-English final report.
     """
 
     def __init__(self) -> None:
@@ -66,6 +99,9 @@ class OrchestrationEngine:
         self.reverse_search_service = ReverseImageSearchService()
         self.geolocation_service = GeoLocationService()
         self.image_auth_service = ImageAuthenticityService()
+        self.video_service = VideoForensicsService()
+        self.audio_service = AudioForensicsService()
+        self.context_service = ContextConsistencyService()
         self.text_auth_service = TextAuthenticityService()
         self.claim_service = ClaimExtractionService()
         self.synthesis_service = EvidenceSynthesisService()
@@ -97,31 +133,32 @@ class OrchestrationEngine:
 
             media: UploadedMedia = inv.uploaded_media
 
-            # STEP 1: Metadata Analysis (real local EXIF/PNG/ELA)
+            # STEP 1: Metadata & Spatial ELA Forensics
             self._update_stage(db, inv, "metadata", "in_progress", 18)
             meta = self.metadata_service.analyze(media.file_path)
             media.width = meta.get("width")
             media.height = meta.get("height")
 
-            img_meta = ImageMetadata(
-                investigation_id=inv.id,
-                exif_present=meta["exif_present"],
-                camera_make=meta["camera_make"],
-                camera_model=meta["camera_model"],
-                software_used=meta["software_used"],
-                captured_at=meta["captured_at"],
-                gps_latitude=meta["gps_latitude"],
-                gps_longitude=meta["gps_longitude"],
-                gps_altitude=meta["gps_altitude"],
-                inconsistencies=meta["inconsistencies"],
-                raw_exif=meta["raw_exif"],
-                forensic_notes=meta["forensic_notes"],
-                ela_score=meta["ela_score"],
+            db.add(
+                ImageMetadata(
+                    investigation_id=inv.id,
+                    exif_present=meta["exif_present"],
+                    camera_make=meta["camera_make"],
+                    camera_model=meta["camera_model"],
+                    software_used=meta["software_used"],
+                    captured_at=meta["captured_at"],
+                    gps_latitude=meta["gps_latitude"],
+                    gps_longitude=meta["gps_longitude"],
+                    gps_altitude=meta["gps_altitude"],
+                    inconsistencies=meta["inconsistencies"],
+                    raw_exif=meta["raw_exif"],
+                    forensic_notes=meta["forensic_notes"],
+                    ela_score=meta["ela_score"],
+                )
             )
-            db.add(img_meta)
             self._update_stage(db, inv, "metadata", "completed", 32)
 
-            # STEPS 2, 3, 4: Parallel execution of Reverse Search, Geolocation, and Image AI Detection
+            # STEPS 2, 3, 4: Parallel Reverse Search, Geolocation, AI/Deepfake Detection, and Source URL check
             self._update_stage(db, inv, "reverse_search", "in_progress", 42)
             stages = dict(inv.stages_status or {})
             stages["geolocation"] = "in_progress"
@@ -135,6 +172,7 @@ class OrchestrationEngine:
                 source_url=inv.source_url,
                 submitted_context=inv.submitted_context,
                 demo_mode=demo_mode,
+                dhash=meta.get("dhash"),
             )
             geo_task = self.geolocation_service.estimate(
                 file_path=media.file_path,
@@ -147,8 +185,11 @@ class OrchestrationEngine:
                 metadata=meta,
                 demo_mode=demo_mode,
             )
+            url_task = self.context_service.inspect_source_url(inv.source_url)
 
-            reverse_results, geo_result, ai_result = await asyncio.gather(reverse_task, geo_task, ai_task)
+            reverse_results, geo_result, ai_result, source_page_info = await asyncio.gather(
+                reverse_task, geo_task, ai_task, url_task
+            )
 
             for r in reverse_results:
                 db.add(
@@ -208,6 +249,33 @@ class OrchestrationEngine:
                 )
             )
 
+            # Image-Text Consistency & Out-of-Context Detection
+            consistency = await self.context_service.evaluate(
+                media_kind="image",
+                file_path=media.file_path,
+                metadata=meta,
+                geo_result=geo_result,
+                reverse_results=reverse_results,
+                ai_result=ai_result,
+                submitted_context=inv.submitted_context,
+                source_url=inv.source_url,
+                source_page_info=source_page_info,
+            )
+            db.add(
+                ContextConsistencyResult(
+                    investigation_id=inv.id,
+                    overall_status=consistency["overall_status"],
+                    consistency_score=consistency.get("consistency_score"),
+                    temporal_match=consistency["temporal_match"],
+                    geographic_match=consistency["geographic_match"],
+                    scene_match=consistency["scene_match"],
+                    source_url_verified=consistency["source_url_verified"],
+                    mismatch_reasons=consistency["mismatch_reasons"],
+                    supporting_checks=consistency["supporting_checks"],
+                    plain_english_explanation=consistency.get("plain_english_explanation"),
+                )
+            )
+
             stages = dict(inv.stages_status or {})
             stages["reverse_search"] = "completed"
             stages["geolocation"] = "completed"
@@ -226,6 +294,7 @@ class OrchestrationEngine:
                 ai_result=ai_result,
                 submitted_context=inv.submitted_context,
                 source_url=inv.source_url,
+                context_consistency=consistency,
             )
 
             db.add(
@@ -240,12 +309,358 @@ class OrchestrationEngine:
                     missing_evidence=synthesis["missing_evidence"],
                     recommended_next_steps=synthesis["recommended_next_steps"],
                     limitations=synthesis["limitations"],
+                    plain_english_summary=synthesis.get("plain_english_summary"),
                     synthesis_provider=synthesis["synthesis_provider"],
                     is_demo=synthesis["is_demo"],
                 )
             )
             inv.is_demo_data = bool(synthesis["is_demo"])
 
+            stages = dict(inv.stages_status or {})
+            stages["synthesis"] = "completed"
+            stages["report"] = "completed"
+            inv.stages_status = stages
+            inv.current_stage = "report"
+            inv.progress_percent = 100
+            inv.status = "completed"
+            db.commit()
+        except Exception as exc:
+            inv = db.query(Investigation).filter(Investigation.id == investigation_id).first()
+            if inv:
+                inv.status = "failed"
+                inv.error_message = str(exc)
+                db.commit()
+        finally:
+            db.close()
+
+    async def run_video_pipeline(self, investigation_id: UUID, demo_mode: bool) -> None:
+        db = SessionLocal()
+        try:
+            inv = db.query(Investigation).filter(Investigation.id == investigation_id).first()
+            if not inv or not inv.uploaded_media:
+                return
+            media: UploadedMedia = inv.uploaded_media
+
+            self._update_stage(db, inv, "container_forensics", "in_progress", 25)
+            vid_res = self.video_service.analyze(media.file_path)
+            media.width = vid_res.get("width")
+            media.height = vid_res.get("height")
+
+            db.add(
+                MediaForensicsResult(
+                    investigation_id=inv.id,
+                    media_kind="video",
+                    container_format=vid_res["container_format"],
+                    duration_seconds=vid_res.get("duration_seconds"),
+                    codec=vid_res.get("codec"),
+                    sample_rate=vid_res.get("sample_rate"),
+                    channels=vid_res.get("channels"),
+                    bitrate_kbps=vid_res.get("bitrate_kbps"),
+                    frame_rate=vid_res.get("frame_rate"),
+                    width=vid_res.get("width"),
+                    height=vid_res.get("height"),
+                    encoder_software=vid_res.get("encoder_software"),
+                    creation_time=vid_res.get("creation_time"),
+                    gps_latitude=vid_res.get("gps_latitude"),
+                    gps_longitude=vid_res.get("gps_longitude"),
+                    acoustic_metrics=vid_res.get("acoustic_metrics", {}),
+                    visual_temporal_metrics=vid_res.get("visual_temporal_metrics", {}),
+                    transcript=vid_res.get("transcript"),
+                    anomalies=vid_res.get("anomalies", []),
+                    raw_metadata=vid_res.get("raw_metadata", {}),
+                    forensic_summary=vid_res.get("forensic_summary"),
+                    is_demo=False,
+                )
+            )
+            self._update_stage(db, inv, "container_forensics", "completed", 45)
+
+            # Geolocation from embedded QuickTime GPS + Source URL check
+            self._update_stage(db, inv, "geolocation", "in_progress", 58)
+            geo_meta = {
+                "gps_latitude": vid_res.get("gps_latitude"),
+                "gps_longitude": vid_res.get("gps_longitude"),
+                "camera_make": vid_res.get("encoder_software"),
+            }
+            geo_result = await self.geolocation_service.estimate(
+                file_path=media.file_path,
+                metadata=geo_meta,
+                submitted_context=inv.submitted_context,
+                demo_mode=False,
+            ) if (vid_res.get("gps_latitude") is not None) else {
+                "provider": "Video Container GPS Inspector",
+                "status": "completed",
+                "is_demo": False,
+                "possible_country": None,
+                "possible_region": None,
+                "possible_city": None,
+                "latitude": None,
+                "longitude": None,
+                "coordinates_supported": False,
+                "confidence_level": "insufficient",
+                "confidence_score": None,
+                "visual_clues": ["No embedded QuickTime/MP4 GPS tags found in video container."],
+                "alternative_possibilities": ["Social platforms strip video GPS tags upon upload."],
+                "reasoning": "The video file does not contain embedded GPS location metadata.",
+                "limitations": "Without GPS metadata, location cannot be determined automatically from the video container.",
+            }
+            db.add(
+                GeolocationResult(
+                    investigation_id=inv.id,
+                    provider=geo_result["provider"],
+                    status=geo_result["status"],
+                    is_demo=False,
+                    possible_country=geo_result.get("possible_country"),
+                    possible_region=geo_result.get("possible_region"),
+                    possible_city=geo_result.get("possible_city"),
+                    latitude=geo_result.get("latitude"),
+                    longitude=geo_result.get("longitude"),
+                    coordinates_supported=geo_result.get("coordinates_supported", False),
+                    confidence_level=geo_result.get("confidence_level", "insufficient"),
+                    confidence_score=geo_result.get("confidence_score"),
+                    visual_clues=geo_result.get("visual_clues", []),
+                    alternative_possibilities=geo_result.get("alternative_possibilities", []),
+                    reasoning=geo_result.get("reasoning"),
+                    limitations=geo_result.get("limitations"),
+                )
+            )
+
+            ai_res = vid_res["ai_detection"]
+            db.add(
+                AIDetectionResult(
+                    investigation_id=inv.id,
+                    target_type="video",
+                    provider=ai_res["provider"],
+                    model_name=ai_res["model_name"],
+                    status=ai_res["status"],
+                    is_demo=False,
+                    detection_label=ai_res["detection_label"],
+                    probability_score=ai_res.get("probability_score"),
+                    confidence_level=ai_res["confidence_level"],
+                    signals=ai_res.get("signals", []),
+                    explanation=ai_res.get("explanation"),
+                    limitations=ai_res.get("limitations"),
+                )
+            )
+
+            source_page_info = await self.context_service.inspect_source_url(inv.source_url)
+            consistency = await self.context_service.evaluate(
+                media_kind="video",
+                file_path=None,
+                metadata=vid_res,
+                geo_result=geo_result,
+                reverse_results=[],
+                ai_result=ai_res,
+                submitted_context=inv.submitted_context,
+                source_url=inv.source_url,
+                source_page_info=source_page_info,
+            )
+            db.add(
+                ContextConsistencyResult(
+                    investigation_id=inv.id,
+                    overall_status=consistency["overall_status"],
+                    consistency_score=consistency.get("consistency_score"),
+                    temporal_match=consistency["temporal_match"],
+                    geographic_match=consistency["geographic_match"],
+                    scene_match=consistency["scene_match"],
+                    source_url_verified=consistency["source_url_verified"],
+                    mismatch_reasons=consistency["mismatch_reasons"],
+                    supporting_checks=consistency["supporting_checks"],
+                    plain_english_explanation=consistency.get("plain_english_explanation"),
+                )
+            )
+
+            stages = dict(inv.stages_status or {})
+            stages["geolocation"] = "completed"
+            stages["deepfake_analysis"] = "completed"
+            stages["context_check"] = "completed"
+            inv.stages_status = stages
+            inv.current_stage = "synthesis"
+            inv.progress_percent = 80
+            db.commit()
+
+            synthesis = await self.synthesis_service.synthesize_video(
+                media_forensics=vid_res,
+                geo_result=geo_result,
+                ai_result=ai_res,
+                context_consistency=consistency,
+                submitted_context=inv.submitted_context,
+            )
+            db.add(
+                FinalReport(
+                    investigation_id=inv.id,
+                    verdict_category=synthesis["verdict_category"],
+                    confidence_level=synthesis["confidence_level"],
+                    evidence_confidence_score=synthesis.get("evidence_confidence_score"),
+                    overall_assessment=synthesis["overall_assessment"],
+                    supporting_evidence=synthesis["supporting_evidence"],
+                    conflicting_evidence=synthesis["conflicting_evidence"],
+                    missing_evidence=synthesis["missing_evidence"],
+                    recommended_next_steps=synthesis["recommended_next_steps"],
+                    limitations=synthesis["limitations"],
+                    plain_english_summary=synthesis.get("plain_english_summary"),
+                    synthesis_provider=synthesis["synthesis_provider"],
+                    is_demo=False,
+                )
+            )
+            inv.is_demo_data = False
+            stages = dict(inv.stages_status or {})
+            stages["synthesis"] = "completed"
+            stages["report"] = "completed"
+            inv.stages_status = stages
+            inv.current_stage = "report"
+            inv.progress_percent = 100
+            inv.status = "completed"
+            db.commit()
+        except Exception as exc:
+            inv = db.query(Investigation).filter(Investigation.id == investigation_id).first()
+            if inv:
+                inv.status = "failed"
+                inv.error_message = str(exc)
+                db.commit()
+        finally:
+            db.close()
+
+    async def run_audio_pipeline(self, investigation_id: UUID, demo_mode: bool) -> None:
+        db = SessionLocal()
+        try:
+            inv = db.query(Investigation).filter(Investigation.id == investigation_id).first()
+            if not inv or not inv.uploaded_media:
+                return
+            media: UploadedMedia = inv.uploaded_media
+
+            self._update_stage(db, inv, "signal_forensics", "in_progress", 25)
+            aud_res = await self.audio_service.analyze(media.file_path)
+
+            db.add(
+                MediaForensicsResult(
+                    investigation_id=inv.id,
+                    media_kind="audio",
+                    container_format=aud_res["container_format"],
+                    duration_seconds=aud_res.get("duration_seconds"),
+                    codec=aud_res.get("codec"),
+                    sample_rate=aud_res.get("sample_rate"),
+                    channels=aud_res.get("channels"),
+                    bitrate_kbps=aud_res.get("bitrate_kbps"),
+                    frame_rate=None,
+                    width=None,
+                    height=None,
+                    encoder_software=aud_res.get("encoder_software"),
+                    creation_time=aud_res.get("creation_time"),
+                    gps_latitude=None,
+                    gps_longitude=None,
+                    acoustic_metrics=aud_res.get("acoustic_metrics", {}),
+                    visual_temporal_metrics={},
+                    transcript=aud_res.get("transcript"),
+                    anomalies=aud_res.get("anomalies", []),
+                    raw_metadata=aud_res.get("raw_metadata", {}),
+                    forensic_summary=aud_res.get("forensic_summary"),
+                    is_demo=False,
+                )
+            )
+            self._update_stage(db, inv, "signal_forensics", "completed", 50)
+
+            ai_res = aud_res["ai_detection"]
+            db.add(
+                AIDetectionResult(
+                    investigation_id=inv.id,
+                    target_type="audio",
+                    provider=ai_res["provider"],
+                    model_name=ai_res["model_name"],
+                    status=ai_res["status"],
+                    is_demo=False,
+                    detection_label=ai_res["detection_label"],
+                    probability_score=ai_res.get("probability_score"),
+                    confidence_level=ai_res["confidence_level"],
+                    signals=ai_res.get("signals", []),
+                    explanation=ai_res.get("explanation"),
+                    limitations=ai_res.get("limitations"),
+                )
+            )
+
+            # Optional claim extraction on transcript if Whisper ran
+            claims_list: List[Dict[str, Any]] = []
+            if aud_res.get("transcript"):
+                claim_bundle = await self.claim_service.analyze_claims_and_sources(
+                    text=aud_res["transcript"],
+                    article_url=inv.source_url,
+                    context=inv.submitted_context,
+                    demo_mode=demo_mode,
+                )
+                claims_list = claim_bundle.get("claims", [])
+                for c in claims_list:
+                    db.add(
+                        ExtractedClaim(
+                            investigation_id=inv.id,
+                            claim_text=c["claim_text"],
+                            claim_type=c["claim_type"],
+                            verification_status=c["verification_status"],
+                            confidence_level=c["confidence_level"],
+                            supporting_notes=c.get("supporting_notes"),
+                            contradicting_notes=c.get("contradicting_notes"),
+                            is_demo=False,
+                        )
+                    )
+
+            source_page_info = await self.context_service.inspect_source_url(inv.source_url)
+            consistency = await self.context_service.evaluate(
+                media_kind="audio",
+                file_path=None,
+                metadata=aud_res,
+                geo_result=None,
+                reverse_results=[],
+                ai_result=ai_res,
+                submitted_context=inv.submitted_context,
+                source_url=inv.source_url,
+                source_page_info=source_page_info,
+            )
+            db.add(
+                ContextConsistencyResult(
+                    investigation_id=inv.id,
+                    overall_status=consistency["overall_status"],
+                    consistency_score=consistency.get("consistency_score"),
+                    temporal_match=consistency["temporal_match"],
+                    geographic_match=consistency["geographic_match"],
+                    scene_match=consistency["scene_match"],
+                    source_url_verified=consistency["source_url_verified"],
+                    mismatch_reasons=consistency["mismatch_reasons"],
+                    supporting_checks=consistency["supporting_checks"],
+                    plain_english_explanation=consistency.get("plain_english_explanation"),
+                )
+            )
+
+            stages = dict(inv.stages_status or {})
+            stages["transcription"] = "completed"
+            stages["voice_ai_detection"] = "completed"
+            stages["context_check"] = "completed"
+            inv.stages_status = stages
+            inv.current_stage = "synthesis"
+            inv.progress_percent = 80
+            db.commit()
+
+            synthesis = await self.synthesis_service.synthesize_audio(
+                media_forensics=aud_res,
+                ai_result=ai_res,
+                context_consistency=consistency,
+                claims=claims_list,
+            )
+            db.add(
+                FinalReport(
+                    investigation_id=inv.id,
+                    verdict_category=synthesis["verdict_category"],
+                    confidence_level=synthesis["confidence_level"],
+                    evidence_confidence_score=synthesis.get("evidence_confidence_score"),
+                    overall_assessment=synthesis["overall_assessment"],
+                    supporting_evidence=synthesis["supporting_evidence"],
+                    conflicting_evidence=synthesis["conflicting_evidence"],
+                    missing_evidence=synthesis["missing_evidence"],
+                    recommended_next_steps=synthesis["recommended_next_steps"],
+                    limitations=synthesis["limitations"],
+                    plain_english_summary=synthesis.get("plain_english_summary"),
+                    synthesis_provider=synthesis["synthesis_provider"],
+                    is_demo=False,
+                )
+            )
+            inv.is_demo_data = False
             stages = dict(inv.stages_status or {})
             stages["synthesis"] = "completed"
             stages["report"] = "completed"
@@ -296,7 +711,6 @@ class OrchestrationEngine:
                 if err:
                     fetch_note = err
 
-            # Run AI text detection & Claim extraction + source discovery in parallel
             stages = dict(inv.stages_status or {})
             stages["claim_extraction"] = "in_progress"
             inv.stages_status = stages
@@ -418,6 +832,7 @@ class OrchestrationEngine:
                     missing_evidence=synthesis["missing_evidence"],
                     recommended_next_steps=synthesis["recommended_next_steps"],
                     limitations=synthesis["limitations"],
+                    plain_english_summary=synthesis.get("plain_english_summary"),
                     synthesis_provider=synthesis["synthesis_provider"],
                     is_demo=synthesis["is_demo"],
                 )

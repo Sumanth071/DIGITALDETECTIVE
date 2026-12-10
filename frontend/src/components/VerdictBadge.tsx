@@ -4,9 +4,11 @@ import { getVerdictStyle } from "@/lib/utils";
 export function VerdictBadge({
   verdict,
   size = "sm",
+  plain = false,
 }: {
   verdict?: string | null;
   size?: "sm" | "lg";
+  plain?: boolean;
 }) {
   const label = verdict || "Inconclusive";
   const style = getVerdictStyle(label);
@@ -24,12 +26,12 @@ export function VerdictBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${style.bg} ${style.text} ${style.border} ${
-        size === "lg" ? "px-3.5 py-1.5 text-sm" : "px-2.5 py-0.5 text-xs"
+      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold ${style.bg} ${style.text} ${style.border} ${
+        size === "lg" ? "px-4 py-1.5 text-sm" : "px-2.5 py-0.5 text-xs"
       }`}
     >
       <Icon className={size === "lg" ? "h-4 w-4" : "h-3.5 w-3.5"} />
-      {label}
+      {plain ? `${label} (${style.plainLabel})` : label}
     </span>
   );
 }

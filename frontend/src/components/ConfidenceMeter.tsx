@@ -3,8 +3,6 @@ import { Info } from "lucide-react";
 export function ConfidenceMeter({
   confidenceLevel,
   evidenceScore,
-  detectorScore,
-  detectorLabel,
 }: {
   confidenceLevel: string;
   evidenceScore?: number | null;
@@ -12,59 +10,53 @@ export function ConfidenceMeter({
   detectorLabel?: string | null;
 }) {
   const hasEvidenceScore = typeof evidenceScore === "number";
-  const hasDetectorScore = typeof detectorScore === "number";
   const pct = hasEvidenceScore
     ? Math.max(0, Math.min(100, evidenceScore!))
     : confidenceLevel === "High"
       ? 85
       : confidenceLevel === "Moderate"
-        ? 60
+        ? 62
         : confidenceLevel === "Low"
-          ? 32
-          : 12;
+          ? 34
+          : 15;
 
   const barColor =
     confidenceLevel === "High"
-      ? "from-emerald-500 to-teal-400"
+      ? "from-emerald-500 to-teal-500"
       : confidenceLevel === "Moderate"
-        ? "from-cyan-500 to-blue-400"
+        ? "from-violet-600 to-teal-500"
         : confidenceLevel === "Low"
-          ? "from-amber-500 to-orange-400"
-          : "from-slate-600 to-slate-500";
+          ? "from-amber-400 to-orange-400"
+          : "from-slate-400 to-slate-300";
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-navy-950/75 p-4 space-y-3">
+    <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/70 via-white to-teal-50/50 p-4 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-            Overall Evidence Confidence
+          <p className="text-xs font-semibold uppercase tracking-wider text-violet-700">
+            How Confident Is GeoTraceAI?
           </p>
-          <p className="text-sm font-semibold text-white">
+          <p className="text-base font-display font-bold text-[#1E1B4B]">
             {confidenceLevel}
-            {hasEvidenceScore ? ` (${evidenceScore}/100)` : " — Qualitative"}
+            {hasEvidenceScore ? ` — ${Math.round(evidenceScore!)} out of 100` : " — Qualitative Assessment"}
           </p>
         </div>
-        {hasDetectorScore && (
-          <div className="text-right">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-              Underlying Detector Score
-            </p>
-            <p className="text-sm font-mono font-semibold text-cyan-300">
-              {Math.round(detectorScore! * 100)}%
-              {detectorLabel ? ` (${detectorLabel.replace("_", " ")})` : ""}
-            </p>
-          </div>
-        )}
+        <span className="rounded-full bg-white border border-violet-200 px-3 py-1 text-xs font-semibold text-violet-800 shadow-sm">
+          {Math.round(pct)}% Strength
+        </span>
       </div>
 
-      <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
-        <div className={`h-full bg-gradient-to-r ${barColor}`} style={{ width: `${pct}%` }} />
+      <div className="h-2.5 w-full rounded-full bg-violet-100 overflow-hidden">
+        <div
+          className={`h-full rounded-full bg-gradient-to-r ${barColor} transition-all duration-700`}
+          style={{ width: `${pct}%` }}
+        />
       </div>
 
-      <p className="flex items-start gap-1.5 text-[11px] text-slate-400">
-        <Info className="h-3.5 w-3.5 text-cyan-400 shrink-0 mt-0.5" />
+      <p className="flex items-start gap-1.5 text-xs text-slate-600">
+        <Info className="h-3.5 w-3.5 text-teal-600 shrink-0 mt-0.5" />
         <span>
-          Evidence confidence reflects corroborated metadata, OSINT sources, and visual clues—kept strictly separate from standalone AI detector probabilities.
+          Confidence reflects how many independent checks (file tags, location clues, caption consistency, and forensic signals) backed up this result.
         </span>
       </p>
     </div>

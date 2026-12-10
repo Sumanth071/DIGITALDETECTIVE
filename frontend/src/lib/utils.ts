@@ -30,42 +30,48 @@ export function getVerdictStyle(verdict?: string | null): {
   text: string;
   border: string;
   dot: string;
+  plainLabel: string;
 } {
   switch (verdict) {
     case "Likely Authentic":
       return {
-        bg: "bg-emerald-500/15",
-        text: "text-emerald-300",
-        border: "border-emerald-500/40",
-        dot: "bg-emerald-400",
+        bg: "bg-emerald-50",
+        text: "text-emerald-800",
+        border: "border-emerald-200",
+        dot: "bg-emerald-500",
+        plainLabel: "Looks Genuine",
       };
     case "Potentially Manipulated":
       return {
-        bg: "bg-amber-500/15",
-        text: "text-amber-300",
-        border: "border-amber-500/40",
-        dot: "bg-amber-400",
+        bg: "bg-amber-50",
+        text: "text-amber-800",
+        border: "border-amber-200",
+        dot: "bg-amber-500",
+        plainLabel: "Signs of Editing",
       };
     case "Likely AI-Generated":
       return {
-        bg: "bg-rose-500/15",
-        text: "text-rose-300",
-        border: "border-rose-500/40",
-        dot: "bg-rose-400",
+        bg: "bg-rose-50",
+        text: "text-rose-800",
+        border: "border-rose-200",
+        dot: "bg-rose-500",
+        plainLabel: "Likely AI-Created",
       };
     case "Contextually Misleading":
       return {
-        bg: "bg-orange-500/15",
-        text: "text-orange-300",
-        border: "border-orange-500/40",
-        dot: "bg-orange-400",
+        bg: "bg-orange-50",
+        text: "text-orange-800",
+        border: "border-orange-200",
+        dot: "bg-orange-500",
+        plainLabel: "Misleading Context",
       };
     default:
       return {
-        bg: "bg-slate-500/15",
-        text: "text-slate-300",
-        border: "border-slate-500/40",
-        dot: "bg-slate-400",
+        bg: "bg-violet-50",
+        text: "text-violet-800",
+        border: "border-violet-200",
+        dot: "bg-violet-400",
+        plainLabel: "Needs More Evidence",
       };
   }
 }

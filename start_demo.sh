@@ -4,7 +4,7 @@ set -e
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-echo "=== Digital Detective - Quick Demo Launcher ==="
+echo "=== GeoTraceAI: An Intelligent AI System Using OSINT Tools for Image Geolocation and Deepfake Detection ==="
 
 if [ ! -f ".env" ] && [ -f ".env.example" ]; then
   cp .env.example .env
@@ -40,5 +40,5 @@ echo "[*] Starting Vite frontend on http://127.0.0.1:5173 ..."
 (cd frontend && npm run dev -- --host 127.0.0.1 --port 5173) &
 FRONT_PID=$!
 
-echo "[+] Digital Detective is live at http://127.0.0.1:5173/ (Press Ctrl+C to stop)"
+echo "[+] GeoTraceAI is live at http://127.0.0.1:5173/ (Press Ctrl+C to stop)"
 wait

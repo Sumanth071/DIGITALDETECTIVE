@@ -23,7 +23,7 @@ export function ProfilePage() {
         organization: organization.trim(),
       });
       setUser(updated);
-      toast({ type: "success", title: "Profile Updated", description: "Your investigator details were saved." });
+      toast({ type: "success", title: "Profile Updated", description: "Your account details were saved." });
     } catch (err: any) {
       toast({ type: "error", title: "Update Failed", description: err.message });
     } finally {
@@ -32,19 +32,19 @@ export function ProfilePage() {
   };
 
   return (
-    <DashboardLayout title="Investigator Profile" subtitle="Manage your account identity and credentials">
+    <DashboardLayout title="User Profile" subtitle="Manage your GeoTraceAI investigator account">
       <div className="max-w-2xl space-y-6">
         <Card>
           <CardHeader>
             <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/35 text-cyan-300">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-teal-500 text-white shadow-sm">
                 <UserIcon className="h-7 w-7" />
               </div>
               <div>
                 <CardTitle className="text-lg">{user?.full_name}</CardTitle>
-                <p className="text-xs text-slate-400">{user?.email}</p>
+                <p className="text-xs text-slate-500">{user?.email}</p>
                 <div className="mt-1.5 flex items-center gap-2">
-                  <Badge variant="cyan" className="capitalize">{user?.role}</Badge>
+                  <Badge variant="purple" className="capitalize">{user?.role}</Badge>
                   {user?.created_at && (
                     <span className="text-[11px] text-slate-500 font-mono">
                       Joined {formatDate(user.created_at)}
@@ -57,11 +57,11 @@ export function ProfilePage() {
           <CardContent>
             <form onSubmit={handleSave} className="space-y-4 pt-2">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Full Name</label>
+                <label className="text-xs font-semibold text-slate-700">Full Name</label>
                 <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Organization / Newsroom / Lab</label>
+                <label className="text-xs font-semibold text-slate-700">Organization / University / Lab</label>
                 <Input
                   value={organization}
                   onChange={(e) => setOrganization(e.target.value)}

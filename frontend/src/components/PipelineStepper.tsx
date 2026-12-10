@@ -1,4 +1,5 @@
 import { Check, Loader2, Circle, AlertCircle } from "lucide-react";
+import type { ContentType } from "@/types";
 
 export interface PipelineStepDef {
   key: string;
@@ -6,23 +7,43 @@ export interface PipelineStepDef {
 }
 
 export const IMAGE_PIPELINE_STEPS: PipelineStepDef[] = [
-  { key: "upload", label: "Image Upload" },
-  { key: "metadata", label: "Metadata Analysis" },
-  { key: "reverse_search", label: "Reverse Search" },
-  { key: "geolocation", label: "Geolocation" },
-  { key: "ai_detection", label: "AI Detection" },
-  { key: "synthesis", label: "Evidence Synthesis" },
-  { key: "report", label: "Final Report" },
+  { key: "upload", label: "Upload Check" },
+  { key: "metadata", label: "File Details" },
+  { key: "reverse_search", label: "Web Search" },
+  { key: "geolocation", label: "Location Check" },
+  { key: "ai_detection", label: "Deepfake Scan" },
+  { key: "synthesis", label: "Combine Clues" },
+  { key: "report", label: "Final Summary" },
+];
+
+export const VIDEO_PIPELINE_STEPS: PipelineStepDef[] = [
+  { key: "upload", label: "Video Upload" },
+  { key: "container_forensics", label: "Container Scan" },
+  { key: "geolocation", label: "Location Check" },
+  { key: "deepfake_analysis", label: "Deepfake Scan" },
+  { key: "context_check", label: "Caption Check" },
+  { key: "synthesis", label: "Combine Clues" },
+  { key: "report", label: "Final Summary" },
+];
+
+export const AUDIO_PIPELINE_STEPS: PipelineStepDef[] = [
+  { key: "upload", label: "Audio Upload" },
+  { key: "signal_forensics", label: "Sound Forensics" },
+  { key: "transcription", label: "Speech Review" },
+  { key: "voice_ai_detection", label: "AI Voice Check" },
+  { key: "context_check", label: "Context Check" },
+  { key: "synthesis", label: "Combine Clues" },
+  { key: "report", label: "Final Summary" },
 ];
 
 export const TEXT_PIPELINE_STEPS: PipelineStepDef[] = [
   { key: "intake", label: "Text Intake" },
-  { key: "ai_detection", label: "AI Text Detection" },
-  { key: "claim_extraction", label: "Claim Extraction" },
-  { key: "source_discovery", label: "Source Discovery" },
-  { key: "contextual_analysis", label: "Context Analysis" },
-  { key: "synthesis", label: "Evidence Synthesis" },
-  { key: "report", label: "Final Report" },
+  { key: "ai_detection", label: "Writing Style" },
+  { key: "claim_extraction", label: "Extract Claims" },
+  { key: "source_discovery", label: "Find Sources" },
+  { key: "contextual_analysis", label: "Context Check" },
+  { key: "synthesis", label: "Combine Clues" },
+  { key: "report", label: "Final Summary" },
 ];
 
 export function PipelineStepper({
@@ -30,11 +51,18 @@ export function PipelineStepper({
   stagesStatus,
   overallStatus,
 }: {
-  contentType: "image" | "text";
+  contentType: ContentType;
   stagesStatus: Record<string, string>;
   overallStatus: string;
 }) {
-  const steps = contentType === "image" ? IMAGE_PIPELINE_STEPS : TEXT_PIPELINE_STEPS;
+  const steps =
+    contentType === "image"
+      ? IMAGE_PIPELINE_STEPS
+      : contentType === "video"
+        ? VIDEO_PIPELINE_STEPS
+        : contentType === "audio"
+          ? AUDIO_PIPELINE_STEPS
+          : TEXT_PIPELINE_STEPS;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
@@ -47,33 +75,33 @@ export function PipelineStepper({
         return (
           <div
             key={step.key}
-            className={`relative flex flex-col justify-between rounded-xl border p-3.5 transition-all ${
+            className={`relative flex flex-col justify-between rounded-2xl border p-3.5 transition-all ${
               isFailed
-                ? "border-rose-500/50 bg-rose-950/30"
+                ? "border-rose-200 bg-rose-50"
                 : isDone
-                  ? "border-emerald-500/40 bg-emerald-950/20"
+                  ? "border-teal-200 bg-teal-50/70"
                   : isRunning
-                    ? "border-cyan-400/60 bg-cyan-950/30 shadow-lg shadow-cyan-500/10"
-                    : "border-slate-800 bg-navy-900/50 opacity-70"
+                    ? "border-violet-300 bg-violet-50 shadow-sm"
+                    : "border-slate-200 bg-white/70 opacity-75"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-mono text-slate-400">0{idx + 1}</span>
+              <span className="text-[11px] font-mono font-semibold text-violet-500">0{idx + 1}</span>
               {isFailed ? (
-                <AlertCircle className="h-4 w-4 text-rose-400" />
+                <AlertCircle className="h-4 w-4 text-rose-500" />
               ) : isDone ? (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-teal-100 text-teal-700">
                   <Check className="h-3.5 w-3.5" />
                 </span>
               ) : isRunning ? (
-                <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+                <Loader2 className="h-4 w-4 animate-spin text-violet-600" />
               ) : (
-                <Circle className="h-4 w-4 text-slate-600" />
+                <Circle className="h-4 w-4 text-slate-300" />
               )}
             </div>
-            <p className="text-xs font-semibold text-slate-100 leading-snug">{step.label}</p>
-            <p className="mt-1 text-[11px] capitalize text-slate-400">
-              {isFailed ? "Failed" : isDone ? "Completed" : isRunning ? "Running..." : "Queued"}
+            <p className="text-xs font-semibold text-[#1E1B4B] leading-snug">{step.label}</p>
+            <p className="mt-1 text-[11px] font-medium text-slate-500">
+              {isFailed ? "Failed" : isDone ? "Completed" : isRunning ? "Checking..." : "Waiting"}
             </p>
           </div>
         );

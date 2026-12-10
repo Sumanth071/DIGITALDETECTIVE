@@ -1,7 +1,7 @@
 import base64
 import json
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 from openai import AsyncOpenAI
@@ -9,11 +9,31 @@ from openai import AsyncOpenAI
 from app.core.config import get_settings
 
 
+def _timezone_region_hint(offset: Optional[str]) -> Optional[str]:
+    if not offset:
+        return None
+    mapping = {
+        "+00:00": "UTC+00:00 (Western Europe / West Africa)",
+        "+01:00": "UTC+01:00 (Central Europe / West-Central Africa)",
+        "+02:00": "UTC+02:00 (Eastern Europe / Southern Africa / Middle East)",
+        "+03:00": "UTC+03:00 (Eastern Europe / East Africa / Arabian Peninsula)",
+        "+05:30": "UTC+05:30 (India / Sri Lanka)",
+        "+08:00": "UTC+08:00 (East Asia / Southeast Asia / Western Australia)",
+        "+09:00": "UTC+09:00 (Japan / Korea)",
+        "-05:00": "UTC-05:00 (Eastern North America / Western South America)",
+        "-06:00": "UTC-06:00 (Central North America)",
+        "-07:00": "UTC-07:00 (Mountain North America)",
+        "-08:00": "UTC-08:00 (Pacific North America)",
+    }
+    return mapping.get(offset.strip(), f"Camera clock offset {offset.strip()}")
+
+
 class GeoLocationService:
     """
-    Independent Image Geolocation Estimation Service.
-    Combines verified EXIF GPS (when present), OpenAI Vision clue analysis,
-    and OpenCage/Nominatim geocoding. Never claims exact locations without sufficient evidence.
+    Image & Media Geolocation Estimation Service.
+    Combines real EXIF/QuickTime GPS coordinates, OpenCage/Nominatim reverse geocoding,
+    camera timezone offset hints, and OpenAI Vision landmark/signage analysis.
+    Never guesses or fabricates coordinates without sufficient evidence.
     """
 
     async def estimate(
@@ -26,6 +46,7 @@ class GeoLocationService:
         settings = get_settings()
         gps_lat = metadata.get("gps_latitude")
         gps_lon = metadata.get("gps_longitude")
+        tz_hint = _timezone_region_hint(metadata.get("timezone_offset"))
 
         # 1. If EXIF GPS is embedded, try real reverse geocoding first
         exif_geo: Optional[Dict[str, Any]] = None
@@ -40,7 +61,7 @@ class GeoLocationService:
                 )
                 if exif_geo:
                     vision_geo["visual_clues"].append(
-                        f"EXIF GPS coordinates present ({gps_lat}, {gps_lon}) resolving near {exif_geo.get('display_name', 'unknown area')}."
+                        f"Camera GPS coordinates ({gps_lat}, {gps_lon}) point to {exif_geo.get('display_name', 'this area')}."
                     )
                     if not vision_geo["coordinates_supported"]:
                         vision_geo["latitude"] = gps_lat
@@ -51,24 +72,8 @@ class GeoLocationService:
                         vision_geo["possible_city"] = vision_geo["possible_city"] or exif_geo.get("city")
                 return vision_geo
             except Exception as exc:
-                if exif_geo:
-                    return {
-                        "provider": "EXIF GPS + Reverse Geocoder",
-                        "status": "completed",
-                        "is_demo": False,
-                        "possible_country": exif_geo.get("country"),
-                        "possible_region": exif_geo.get("region"),
-                        "possible_city": exif_geo.get("city"),
-                        "latitude": gps_lat,
-                        "longitude": gps_lon,
-                        "coordinates_supported": True,
-                        "confidence_level": "moderate",
-                        "confidence_score": 0.65,
-                        "visual_clues": [f"Embedded EXIF GPS coordinates ({gps_lat}, {gps_lon})"],
-                        "alternative_possibilities": ["EXIF GPS tags can be manually edited or spoofed."],
-                        "reasoning": f"Location derived from EXIF GPS metadata ({exif_geo.get('display_name')}). Vision analysis failed: {exc}",
-                        "limitations": "Vision clue corroboration failed; relies solely on editable EXIF GPS metadata.",
-                    }
+                if exif_geo or (gps_lat is not None and gps_lon is not None):
+                    return self._build_gps_result(gps_lat, gps_lon, exif_geo, tz_hint, f"Visual AI check unavailable ({exc})")
                 return {
                     "provider": "OpenAI Vision Geolocation",
                     "status": "error",
@@ -83,40 +88,27 @@ class GeoLocationService:
                     "confidence_score": None,
                     "visual_clues": [],
                     "alternative_possibilities": [],
-                    "reasoning": f"Vision geolocation analysis failed: {exc}",
-                    "limitations": "Unable to complete geolocation due to API error.",
+                    "reasoning": f"Location could not be checked with AI Vision due to an API error: {exc}",
+                    "limitations": "Unable to complete visual geolocation due to API error.",
                 }
 
-        # 3. No OpenAI key, but EXIF GPS is genuinely present!
-        if exif_geo or (gps_lat is not None and gps_lon is not None):
-            display = exif_geo.get("display_name") if exif_geo else f"{gps_lat}, {gps_lon}"
-            return {
-                "provider": "EXIF GPS + OpenStreetMap/OpenCage",
-                "status": "completed",
-                "is_demo": False,
-                "possible_country": exif_geo.get("country") if exif_geo else None,
-                "possible_region": exif_geo.get("region") if exif_geo else None,
-                "possible_city": exif_geo.get("city") if exif_geo else None,
-                "latitude": gps_lat,
-                "longitude": gps_lon,
-                "coordinates_supported": True,
-                "confidence_level": "moderate",
-                "confidence_score": 0.62,
-                "visual_clues": [
-                    f"Real EXIF GPS metadata found in image header: {gps_lat}, {gps_lon}",
-                    f"Reverse geocoded area: {display}",
-                ],
-                "alternative_possibilities": [
-                    "EXIF GPS coordinates may be altered, stripped, or reflect camera/device sync inaccuracies."
-                ],
-                "reasoning": "Derived from genuine embedded EXIF GPS metadata. Visual scene verification requires OPENAI_API_KEY.",
-                "limitations": "Visual landmark/signage analysis unavailable without OPENAI_API_KEY.",
-            }
+        # 3. Genuine EXIF GPS is present!
+        if gps_lat is not None and gps_lon is not None:
+            return self._build_gps_result(gps_lat, gps_lon, exif_geo, tz_hint)
 
-        # 4. No EXIF GPS and no Vision key
+        # 4. No EXIF GPS and no OpenAI Vision key: inspect real local clues honestly
+        clues: List[str] = []
+        if tz_hint:
+            clues.append(f"Camera time-zone setting suggests {tz_hint}, though device clocks can be set manually.")
+        if metadata.get("camera_make") or metadata.get("camera_model"):
+            cam = f"{metadata.get('camera_make') or ''} {metadata.get('camera_model') or ''}".strip()
+            clues.append(f"Captured on {cam}, but GPS location tagging was turned off or stripped.")
+        else:
+            clues.append("No GPS coordinates or location tags are stored inside the file.")
+
         if not demo_mode:
             return {
-                "provider": "Geolocation Estimator (Unconfigured)",
+                "provider": "Geolocation Estimator (Local Metadata)",
                 "status": "unavailable",
                 "is_demo": False,
                 "possible_country": None,
@@ -127,43 +119,93 @@ class GeoLocationService:
                 "coordinates_supported": False,
                 "confidence_level": "insufficient",
                 "confidence_score": None,
-                "visual_clues": [],
-                "alternative_possibilities": [],
-                "reasoning": "Geolocation could not be estimated: image contains no EXIF GPS tags and OPENAI_API_KEY is not configured for visual clue extraction.",
-                "limitations": "Configure OPENAI_API_KEY to enable AI visual geolocation analysis.",
+                "visual_clues": clues,
+                "alternative_possibilities": [
+                    "Without GPS tags or visual landmark AI analysis (OPENAI_API_KEY), the exact location cannot be determined."
+                ],
+                "reasoning": (
+                    "We could not identify where this image was taken because the file contains no GPS coordinates "
+                    "and AI visual landmark recognition is not configured."
+                ),
+                "limitations": "Configure OPENAI_API_KEY to enable visual landmark, street-sign, and language geolocation.",
             }
 
-        # 5. Demo mode simulation
         return {
-            "provider": "Visual Geolocation [DEMO DATA]",
+            "provider": "Geolocation Estimator (Local Metadata & Clues)",
             "status": "completed",
-            "is_demo": True,
-            "possible_country": "Insufficient Visual Evidence (Demo Assessment)",
-            "possible_region": None,
+            "is_demo": False,
+            "possible_country": None,
+            "possible_region": tz_hint,
             "possible_city": None,
             "latitude": None,
             "longitude": None,
             "coordinates_supported": False,
-            "confidence_level": "low",
+            "confidence_level": "insufficient",
             "confidence_score": None,
-            "visual_clues": [
-                "[DEMO DATA] Checked for road signs, architectural style, script/language, vegetation, terrain, and street furniture.",
-                "[DEMO DATA] No live Vision API key configured; refusing to fabricate exact city or map coordinates.",
+            "visual_clues": clues
+            + [
+                "Visual scene inspection for street signs, architectural style, and scripts requires an OpenAI Vision key.",
             ],
             "alternative_possibilities": [
-                "[DEMO DATA] Multiple temperate or urban regions share generic visual traits when signage and landmarks are absent."
+                "Because no GPS tags were found in the file, GeoTraceAI refuses to guess a city or pin on the map."
             ],
             "reasoning": (
-                "DEMO DATA: Simulated geolocation output because OPENAI_API_KEY is not configured and no EXIF GPS was embedded. "
-                "Per verification policy, exact coordinates are never guessed without unambiguous visual landmarks."
+                "The location of this image cannot be reliably identified from the file alone: there are no embedded GPS tags, "
+                "and AI visual landmark scanning is not currently active. GeoTraceAI never guesses a location without real evidence."
             ),
-            "limitations": "Simulated DEMO DATA only. Provide OPENAI_API_KEY for real multimodal visual clue extraction.",
+            "limitations": "Add OPENAI_API_KEY in backend .env to enable AI-based visual landmark and signage geolocation.",
+        }
+
+    def _build_gps_result(
+        self,
+        gps_lat: float,
+        gps_lon: float,
+        exif_geo: Optional[Dict[str, Any]],
+        tz_hint: Optional[str],
+        extra_note: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        country = exif_geo.get("country") if exif_geo else None
+        region = exif_geo.get("region") if exif_geo else None
+        city = exif_geo.get("city") if exif_geo else None
+        display = exif_geo.get("display_name") if exif_geo else f"Coordinates ({gps_lat}, {gps_lon})"
+        clues = [
+            f"Real GPS coordinates found inside the file header: {gps_lat}, {gps_lon}.",
+        ]
+        if exif_geo and exif_geo.get("display_name"):
+            clues.append(f"OpenStreetMap address lookup matched: {display}.")
+        if tz_hint:
+            clues.append(f"Camera timezone tag: {tz_hint}.")
+
+        place_parts = [p for p in [city, region, country] if p]
+        place_str = ", ".join(place_parts) if place_parts else f"({gps_lat}, {gps_lon})"
+
+        return {
+            "provider": "EXIF GPS + OpenStreetMap Geocoder",
+            "status": "completed",
+            "is_demo": False,
+            "possible_country": country or "GPS Coordinates Embedded",
+            "possible_region": region,
+            "possible_city": city,
+            "latitude": gps_lat,
+            "longitude": gps_lon,
+            "coordinates_supported": True,
+            "confidence_level": "moderate",
+            "confidence_score": 0.72 if exif_geo else 0.6,
+            "visual_clues": clues,
+            "alternative_possibilities": [
+                "Note: Embedded GPS tags can occasionally be edited or reflect an out-of-sync device clock, so verify landmarks if high certainty is required."
+            ],
+            "reasoning": (
+                f"Embedded GPS data inside the file places this capture near {place_str}. "
+                + (extra_note or "OpenStreetMap lookup resolved these coordinates to a real geographic area.")
+            ),
+            "limitations": "Derived from embedded device GPS tags; visual landmark cross-checking adds extra confirmation when OpenAI Vision is enabled.",
         }
 
     async def _reverse_geocode(self, lat: float, lon: float, settings: Any) -> Optional[Dict[str, Any]]:
         try:
             if settings.OPENCAGE_API_KEY:
-                async with httpx.AsyncClient(timeout=10.0) as client:
+                async with httpx.AsyncClient(timeout=4.0) as client:
                     r = await client.get(
                         "https://api.opencagedata.com/geocode/v1/json",
                         params={"q": f"{lat}+{lon}", "key": settings.OPENCAGE_API_KEY},
@@ -181,8 +223,8 @@ class GeoLocationService:
                         }
             if settings.ENABLE_NOMINATIM_GEOCODING:
                 async with httpx.AsyncClient(
-                    timeout=10.0,
-                    headers={"User-Agent": "DigitalDetectiveOSINT/1.0"},
+                    timeout=4.0,
+                    headers={"User-Agent": "GeoTraceAI-OSINT/2.0"},
                 ) as client:
                     r = await client.get(
                         "https://nominatim.openstreetmap.org/reverse",
@@ -222,6 +264,7 @@ class GeoLocationService:
             "Rules:\n"
             "- NEVER guess or fabricate exact coordinates or a specific city unless a uniquely identifiable landmark or unambiguous signage supports it.\n"
             "- If clues are insufficient (e.g., indoor shot, close-up, generic sky, synthetic scene), set confidence_level to 'insufficient' or 'low' and coordinates_supported to false.\n"
+            "- Write reasoning in clear, plain English understandable by non-technical users.\n"
             "Respond strictly in JSON with keys:\n"
             "possible_country (string|null), possible_region (string|null), possible_city (string|null), "
             "latitude (number|null), longitude (number|null), coordinates_supported (boolean), "

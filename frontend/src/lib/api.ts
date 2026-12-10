@@ -94,15 +94,34 @@ export const api = {
   analyzeImage(formData: FormData) {
     return apiRequest<{ investigation_id: string; status: string; current_stage: string; message: string }>(
       "/api/analyze/image",
-      {
-        method: "POST",
-        body: formData,
-      }
+      { method: "POST", body: formData }
     );
   },
 
   getImageAnalysis(id: string) {
     return apiRequest<InvestigationDetail>(`/api/analyze/image/${id}`);
+  },
+
+  analyzeVideo(formData: FormData) {
+    return apiRequest<{ investigation_id: string; status: string; current_stage: string; message: string }>(
+      "/api/analyze/video",
+      { method: "POST", body: formData }
+    );
+  },
+
+  getVideoAnalysis(id: string) {
+    return apiRequest<InvestigationDetail>(`/api/analyze/video/${id}`);
+  },
+
+  analyzeAudio(formData: FormData) {
+    return apiRequest<{ investigation_id: string; status: string; current_stage: string; message: string }>(
+      "/api/analyze/audio",
+      { method: "POST", body: formData }
+    );
+  },
+
+  getAudioAnalysis(id: string) {
+    return apiRequest<InvestigationDetail>(`/api/analyze/audio/${id}`);
   },
 
   analyzeText(payload: {
@@ -166,7 +185,7 @@ export const api = {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `digital-detective-report-${reportOrInvId.slice(0, 8)}.pdf`;
+    a.download = `geotraceai-report-${reportOrInvId.slice(0, 8)}.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -177,8 +196,10 @@ export const api = {
     return apiRequest<{
       status: string;
       app: string;
+      full_title?: string;
       demo_mode_enabled: boolean;
       max_upload_size_mb?: number;
+      max_media_upload_size_mb?: number;
       data_retention_days?: number;
       integrations: Record<string, any>;
     }>("/api/health");
