@@ -47,16 +47,16 @@ def test_quick_demo_account_registration_and_login(client):
     reg_res = client.post(
         "/api/auth/register",
         json={
-            "email": "demo@digitaldetective.org",
+            "email": "demo@geotraceai.org",
             "full_name": "Demo Investigator",
             "password": "DemoPass2026!",
-            "organization": "Digital Detective Demo Lab",
+            "organization": "GeoTraceAI Verification Lab",
         },
     )
     assert reg_res.status_code == 201
     login_res = client.post(
         "/api/auth/login",
-        json={"email": "demo@digitaldetective.org", "password": "DemoPass2026!"},
+        json={"email": "demo@geotraceai.org", "password": "DemoPass2026!"},
     )
     assert login_res.status_code == 200
-    assert login_res.json()["user"]["email"] == "demo@digitaldetective.org"
+    assert login_res.json()["user"]["email"] == "demo@geotraceai.org"

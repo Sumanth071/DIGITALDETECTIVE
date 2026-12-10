@@ -12,7 +12,7 @@ def main() -> None:
     img1 = Image.new("RGB", (640, 400), color=(18, 42, 74))
     draw1 = ImageDraw.Draw(img1)
     draw1.rectangle([40, 220, 600, 360], fill=(35, 85, 130))
-    draw1.text((55, 60), "Digital Detective Sample: Camera EXIF Image", fill=(220, 240, 255))
+    draw1.text((55, 60), "GeoTraceAI Sample: Camera EXIF Image", fill=(220, 240, 255))
     exif = Image.Exif()
     exif[0x010F] = "Canon"
     exif[0x0110] = "EOS R6"
@@ -31,7 +31,7 @@ def main() -> None:
     # 3. Stripped social-media style JPEG
     img3 = Image.new("RGB", (640, 400), color=(15, 23, 42))
     draw3 = ImageDraw.Draw(img3)
-    draw3.text((60, 180), "Digital Detective Sample: Stripped EXIF Image", fill=(148, 163, 184))
+    draw3.text((60, 180), "GeoTraceAI Sample: Stripped EXIF Image", fill=(148, 163, 184))
     img3.save(OUT_DIR / "sample_stripped_exif.jpg", format="JPEG")
     print("Generated sample test images in:", OUT_DIR)
 

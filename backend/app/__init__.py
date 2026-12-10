@@ -1,1 +1,1 @@
-"""Digital Detective Backend Package."""
+"""GeoTraceAI Backend Package."""

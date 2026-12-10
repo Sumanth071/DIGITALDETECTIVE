@@ -1,1 +1,1 @@
-"""AI and OSINT analysis services for Digital Detective."""
+"""AI, OSINT, and Multimodal Forensic Analysis Services for GeoTraceAI."""
