@@ -9,7 +9,7 @@ GeoTraceAI is a full-stack multimodal OSINT and AI-assisted media verification p
 - **Project Title:** GeoTraceAI: An Intelligent AI System Using OSINT Tools for Image Geolocation and Deepfake Detection
 - **Students:**
   - Swarna Haritha (`23481A05N2`)
-  - V. Krishna Alekya (`23481A05P8`)
+  - V. Krishna Alekhya (`23481A05P8`)
   - T. Reethi (`23481A05O4`)
 - **Project Guide:** Mr. P. S. Ganesh Kumar, Assistant Professor | M.Tech (Ph.D.)
 
